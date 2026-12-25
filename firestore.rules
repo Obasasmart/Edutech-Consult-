@@ -1,0 +1,351 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'toheebomolade123@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidSafeUrl(url, maxLen) {
+      return url is string && url.size() <= maxLen && (
+        url == '' ||
+        url.matches('^https://.*') ||
+        url.matches('^http://.*') ||
+        url.matches('^/[a-zA-Z0-9_\\-/\\.]+$')
+      );
+    }
+
+    function isValidStringList(data, field, maxSize) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxSize &&
+        (data[field].size() == 0 || (data[field][0] is string && data[field][0].size() <= 80))
+      );
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isValidOptionalString(data, 'displayName', 120) &&
+        data.role in ['admin', 'super_admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidArticleCategory(cat) {
+      return cat in [
+        'Admission Updates',
+        'Scholarships',
+        'WAEC Updates',
+        'NECO Updates',
+        'JAMB Updates',
+        'GCE Updates',
+        'Universities',
+        'Polytechnics',
+        'Colleges of Education',
+        'Educational Resources'
+      ];
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'excerpt', 'category', 'author', 'authorUid',
+          'publishedAt', 'readTimeMinutes', 'status', 'featured', 'bodyContent',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'title', 'excerpt', 'category', 'author', 'authorRole',
+          'authorUid', 'publishedAt', 'seoTitle', 'metaDescription', 'tags',
+          'readTimeMinutes', 'status', 'featured', 'imageUrl', 'imageAlt',
+          'imageCaption', 'institution', 'deadline', 'bodyContent',
+          'officialUrl', 'officialLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        data.excerpt is string && data.excerpt.size() >= 5 && data.excerpt.size() <= 500 &&
+        isValidArticleCategory(data.category) &&
+        data.author is string && data.author.size() >= 2 && data.author.size() <= 100 &&
+        isValidOptionalString(data, 'authorRole', 100) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.publishedAt is string && data.publishedAt.size() >= 8 && data.publishedAt.size() <= 32 &&
+        isValidOptionalString(data, 'seoTitle', 120) &&
+        isValidOptionalString(data, 'metaDescription', 260) &&
+        isValidStringList(data, 'tags', 10) &&
+        data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 120 &&
+        data.status in ['Published', 'Draft', 'Scheduled'] &&
+        data.featured is bool &&
+        (!( 'imageUrl' in data ) || isValidSafeUrl(data.imageUrl, 1000)) &&
+        isValidOptionalString(data, 'imageAlt', 240) &&
+        isValidOptionalString(data, 'imageCaption', 280) &&
+        isValidOptionalString(data, 'institution', 140) &&
+        isValidOptionalString(data, 'deadline', 120) &&
+        data.bodyContent is string && data.bodyContent.size() <= 40000 &&
+        (!( 'officialUrl' in data ) || isValidSafeUrl(data.officialUrl, 500)) &&
+        isValidOptionalString(data, 'officialLabel', 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'subject', 'message', 'source', 'status',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'email', 'phone', 'subject', 'targetInstitution',
+          'message', 'source', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isValidOptionalString(data, 'phone', 40) &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160 &&
+        isValidOptionalString(data, 'targetInstitution', 160) &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 4000 &&
+        data.source in ['contact', 'consultation'] &&
+        data.status in ['New', 'In Review', 'Resolved'] &&
+        data.adminNotes is string && data.adminNotes.size() <= 2000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'body', 'active', 'priority', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'body', 'linkUrl', 'linkLabel', 'active', 'priority', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.body is string && data.body.size() >= 2 && data.body.size() <= 400 &&
+        (!( 'linkUrl' in data ) || isValidSafeUrl(data.linkUrl, 500)) &&
+        isValidOptionalString(data, 'linkLabel', 80) &&
+        data.active is bool &&
+        data.priority is number && data.priority >= 1 && data.priority <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAd(data) {
+      return data.keys().hasAll(['label', 'placement', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['label', 'placement', 'sponsorName', 'imageUrl', 'targetUrl', 'active', 'createdAt', 'updatedAt']) &&
+        data.label is string && data.label.size() >= 2 && data.label.size() <= 120 &&
+        data.placement in ['homepage_banner', 'sidebar_slot', 'article_inline'] &&
+        isValidOptionalString(data, 'sponsorName', 120) &&
+        (!( 'imageUrl' in data ) || isValidSafeUrl(data.imageUrl, 1000)) &&
+        (!( 'targetUrl' in data ) || isValidSafeUrl(data.targetUrl, 500)) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['siteName', 'contactEmail', 'whatsappNumber', 'featuredArticleIds', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'siteName', 'contactEmail', 'whatsappNumber', 'whatsappDefaultMessage',
+          'officeHours', 'officeLocations', 'featuredArticleIds', 'newsletterHeadline', 'updatedAt'
+        ]) &&
+        data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 100 &&
+        data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 5 && data.whatsappNumber.size() <= 40 &&
+        isValidOptionalString(data, 'whatsappDefaultMessage', 300) &&
+        isValidOptionalString(data, 'officeHours', 140) &&
+        isValidOptionalString(data, 'officeLocations', 240) &&
+        data.featuredArticleIds is list && data.featuredArticleIds.size() <= 6 &&
+        (data.featuredArticleIds.size() == 0 || (data.featuredArticleIds[0] is string && data.featuredArticleIds[0].size() <= 128)) &&
+        isValidOptionalString(data, 'newsletterHeadline', 160) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriberId(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'source', 'consent', 'status', 'brevoSynced', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'source', 'consent', 'status', 'brevoSynced', 'createdAt', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.source in ['homepage', 'article', 'footer'] &&
+        data.consent is bool &&
+        data.status in ['subscribed', 'unsubscribed'] &&
+        data.brevoSynced is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---------- Collections ----------
+
+    // 1. Admin Registry (PII & RBAC isolated)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin() && isValidId(uid) && isValidAdminRole(incoming()) && incoming().createdAt == request.time;
+      allow update: if isBootstrappedAdmin() && isValidId(uid) && isValidAdminRole(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'email']);
+      allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    // 2. Articles (Published public, Draft/Scheduled admin-only)
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'Published' || isAdmin());
+      allow list: if existing().status == 'Published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'excerpt', 'category', 'author', 'authorRole',
+          'publishedAt', 'seoTitle', 'metaDescription', 'tags',
+          'readTimeMinutes', 'status', 'featured', 'imageUrl', 'imageAlt',
+          'imageCaption', 'institution', 'deadline', 'bodyContent',
+          'officialUrl', 'officialLabel', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    // 3. Student Enquiries (PII isolated: public write-only create, admin read/manage)
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().status == 'New' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().source == existing().source &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    // 4. Announcements
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'body', 'linkUrl', 'linkLabel', 'active', 'priority', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    // 5. Advertisements / Sponsorship Slots
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adId) &&
+        isValidAd(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(adId) &&
+        isValidAd(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'placement', 'sponsorName', 'imageUrl', 'targetUrl', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    // 6. Global Site Settings
+    match /site_settings/{docId} {
+      allow get: if isValidId(docId) && (docId == 'main' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(docId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName', 'contactEmail', 'whatsappNumber', 'whatsappDefaultMessage',
+          'officeHours', 'officeLocations', 'featuredArticleIds', 'newsletterHeadline', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // 7. Newsletter Subscribers (PII isolated: public deduplicated create with consent, admin read/manage)
+    match /newsletter_subscribers/{subscriberId} {
+      allow get: if isValidSubscriberId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidSubscriberId(subscriberId) &&
+        isValidSubscriber(incoming()) &&
+        incoming().consent == true &&
+        incoming().status == 'subscribed' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidSubscriberId(subscriberId) &&
+        isValidSubscriber(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().source == existing().source &&
+        incoming().consent == existing().consent &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'brevoSynced', 'updatedAt']);
+      allow delete: if isAdmin() && isValidSubscriberId(subscriberId);
+    }
+  }
+}

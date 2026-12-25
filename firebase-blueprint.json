@@ -1,0 +1,429 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized administrator registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "super_admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Editorial articles, admission updates, scholarships, examination guides, and institutional profiles.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Admission Updates",
+            "Scholarships",
+            "WAEC Updates",
+            "NECO Updates",
+            "JAMB Updates",
+            "GCE Updates",
+            "Universities",
+            "Polytechnics",
+            "Colleges of Education",
+            "Educational Resources"
+          ]
+        },
+        "author": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "authorRole": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "publishedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "metaDescription": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 10 short topic tags."
+        },
+        "readTimeMinutes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Published", "Draft", "Scheduled"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "imageAlt": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "imageCaption": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "institution": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bodyContent": {
+          "type": "string",
+          "maxLength": 40000
+        },
+        "officialUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "officialLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "excerpt",
+        "category",
+        "author",
+        "authorUid",
+        "publishedAt",
+        "readTimeMinutes",
+        "status",
+        "featured",
+        "bodyContent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Private student enquiries submitted through Contact Us and Consultation forms.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "targetInstitution": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "source": {
+          "type": "string",
+          "enum": ["contact", "consultation"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "In Review", "Resolved"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "subject",
+        "message",
+        "source",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Site-wide notices and academic cycle announcements managed by administrators.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "linkUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "linkLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "body", "active", "priority", "createdAt", "updatedAt"]
+    },
+    "Advertisement": {
+      "title": "Advertisement",
+      "description": "Sponsored placement slots managed from the admin dashboard.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "placement": {
+          "type": "string",
+          "enum": ["homepage_banner", "sidebar_slot", "article_inline"]
+        },
+        "sponsorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "targetUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["label", "placement", "active", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global site contact details, WhatsApp configuration, and homepage featured article IDs.",
+      "type": "object",
+      "properties": {
+        "siteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "whatsappDefaultMessage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "officeHours": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "officeLocations": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "featuredArticleIds": {
+          "type": "array",
+          "description": "Up to 6 featured article document IDs."
+        },
+        "newsletterHeadline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "siteName",
+        "contactEmail",
+        "whatsappNumber",
+        "featuredArticleIds",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Email subscribers keyed by lowercase email SHA-256 hex digest for deduplication and PII isolation.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "source": {
+          "type": "string",
+          "enum": ["homepage", "article", "footer"]
+        },
+        "consent": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["subscribed", "unsubscribed"]
+        },
+        "brevoSynced": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "source", "consent", "status", "brevoSynced", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted administrator UID allowlist managed strictly by verified super-admin."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Articles and content records across all 10 Edutech Consult categories."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Private student enquiries containing contact PII; write-only create for visitors, full access for admins."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Homepage and site-wide announcements."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/Advertisement" },
+      "description": "Managed advertisement and sponsorship slots."
+    },
+    "/site_settings/{docId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site settings document (expected docId: main)."
+    },
+    "/newsletter_subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscribers keyed by SHA-256 hex hash of normalized email; write-only create for visitors, read/manage for admins."
+    }
+  }
+}

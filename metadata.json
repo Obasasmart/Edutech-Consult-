@@ -1,0 +1,6 @@
+{
+  "name": "Edutech Consult",
+  "description": "Nigerian education information and student support platform covering university admissions, scholarships, WAEC/NECO/JAMB results, study resources, and admission consultation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
