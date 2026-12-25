@@ -7,14 +7,17 @@ import {
   ArticleCategory,
   CATEGORY_DIRECTORY,
   CategoryMeta,
+  DirectoryInstitution,
   ExamGuide,
   Institution,
   InstitutionType,
   RouteState,
+  Scholarship,
   ScholarshipRecord,
   SiteSettings,
   StudyResource,
 } from '../types/content';
+import { formatScholarshipDate, getScholarshipTiming } from '../utils/scholarshipStatus';
 import { buildWhatsappLink, WHATSAPP_DISPLAY_NUMBER, WHATSAPP_LINK } from '../utils/seo';
 import { ArticleMeta } from './ArticleMeta';
 import { MediaFrame } from './MediaFrame';
@@ -803,14 +806,18 @@ export function SearchResultsView({
   initialQuery,
   articles,
   scholarships,
+  liveScholarships = [],
   institutions,
+  liveInstitutions = [],
   resources,
   onNavigate,
 }: {
   initialQuery: string;
   articles: Article[];
   scholarships: ScholarshipRecord[];
+  liveScholarships?: Scholarship[];
   institutions: Institution[];
+  liveInstitutions?: DirectoryInstitution[];
   resources: StudyResource[];
   onNavigate: (next: RouteState) => void;
 }) {
@@ -831,6 +838,23 @@ export function SearchResultsView({
     [articles, q]
   );
 
+  const matchedLiveScholarships = useMemo(
+    () =>
+      !q
+        ? []
+        : liveScholarships.filter(
+            (s) =>
+              s.title.toLowerCase().includes(q) ||
+              s.institution.toLowerCase().includes(q) ||
+              s.country.toLowerCase().includes(q) ||
+              s.shortDescription.toLowerCase().includes(q) ||
+              s.studyLevel.toLowerCase().includes(q) ||
+              s.fundingType.toLowerCase().includes(q) ||
+              s.categories.some((c) => c.toLowerCase().includes(q))
+          ),
+    [liveScholarships, q]
+  );
+
   const matchedScholarships = useMemo(
     () =>
       !q
@@ -842,6 +866,21 @@ export function SearchResultsView({
               s.eligibilitySummary.toLowerCase().includes(q)
           ),
     [scholarships, q]
+  );
+
+  const matchedLiveInstitutions = useMemo(
+    () =>
+      !q
+        ? []
+        : liveInstitutions.filter(
+            (i) =>
+              i.name.toLowerCase().includes(q) ||
+              (i.shortName?.toLowerCase().includes(q) ?? false) ||
+              i.state.toLowerCase().includes(q) ||
+              i.city.toLowerCase().includes(q) ||
+              i.type.toLowerCase().includes(q)
+          ),
+    [liveInstitutions, q]
   );
 
   const matchedInstitutions = useMemo(
@@ -872,7 +911,12 @@ export function SearchResultsView({
   );
 
   const totalCount =
-    matchedArticles.length + matchedScholarships.length + matchedInstitutions.length + matchedResources.length;
+    matchedArticles.length +
+    matchedLiveScholarships.length +
+    matchedScholarships.length +
+    matchedLiveInstitutions.length +
+    matchedInstitutions.length +
+    matchedResources.length;
 
   return (
     <div>
@@ -911,6 +955,34 @@ export function SearchResultsView({
           </div>
         ) : (
           <div className="space-y-12">
+            {matchedLiveInstitutions.length > 0 && (
+              <section>
+                <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
+                  Institution Profiles ({matchedLiveInstitutions.length})
+                </h2>
+                <div className="divide-y divide-slate-200">
+                  {matchedLiveInstitutions.map((inst) => (
+                    <button
+                      key={inst.id}
+                      type="button"
+                      onClick={() => onNavigate({ page: 'institution', slug: inst.slug })}
+                      className="block w-full py-4 text-left hover:bg-slate-50"
+                    >
+                      <p className="text-xs font-semibold text-gold-700">
+                        {inst.type} · {inst.city}, {inst.state} · {inst.verificationStatus}
+                      </p>
+                      <h3 className="mt-1 font-serif text-xl font-semibold text-navy-900">
+                        {inst.name} {inst.shortName ? `(${inst.shortName})` : ''}
+                      </h3>
+                      {inst.overview && (
+                        <p className="mt-1 line-clamp-2 text-sm text-slate-700">{inst.overview}</p>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {matchedInstitutions.length > 0 && (
               <section>
                 <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
@@ -932,10 +1004,37 @@ export function SearchResultsView({
               </section>
             )}
 
+            {matchedLiveScholarships.length > 0 && (
+              <section>
+                <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
+                  Live Scholarships ({matchedLiveScholarships.length})
+                </h2>
+                <div className="divide-y divide-slate-200">
+                  {matchedLiveScholarships.map((s) => {
+                    const timing = getScholarshipTiming(s);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => onNavigate({ page: 'scholarship', slug: s.slug })}
+                        className="block w-full py-4 text-left hover:bg-slate-50"
+                      >
+                        <p className="text-xs font-semibold text-gold-700">
+                          {s.studyLevel} · {s.fundingType} · {s.country} · Closes {formatScholarshipDate(s.deadline)} ({timing.shortLabel})
+                        </p>
+                        <h3 className="mt-1 font-serif text-xl font-semibold text-navy-900">{s.title}</h3>
+                        <p className="mt-1 text-sm text-slate-700">{s.shortDescription}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {matchedScholarships.length > 0 && (
               <section>
                 <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
-                  Scholarships ({matchedScholarships.length})
+                  Scholarship Guides ({matchedScholarships.length})
                 </h2>
                 <div className="divide-y divide-slate-200">
                   {matchedScholarships.map((s) => (

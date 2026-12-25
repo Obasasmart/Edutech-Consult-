@@ -79,6 +79,8 @@ service cloud.firestore {
         'NECO Updates',
         'JAMB Updates',
         'GCE Updates',
+        'NABTEB Updates',
+        'Other Examinations',
         'Universities',
         'Polytechnics',
         'Colleges of Education',
@@ -97,7 +99,9 @@ service cloud.firestore {
           'authorUid', 'publishedAt', 'seoTitle', 'metaDescription', 'tags',
           'readTimeMinutes', 'status', 'featured', 'imageUrl', 'imageAlt',
           'imageCaption', 'institution', 'deadline', 'bodyContent',
-          'officialUrl', 'officialLabel', 'createdAt', 'updatedAt'
+          'officialUrl', 'officialLabel',
+          'examBoard', 'announcementType', 'verificationStatus', 'expired',
+          'createdAt', 'updatedAt'
         ]) &&
         data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
         data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
@@ -121,6 +125,10 @@ service cloud.firestore {
         data.bodyContent is string && data.bodyContent.size() <= 40000 &&
         (!( 'officialUrl' in data ) || isValidSafeUrl(data.officialUrl, 500)) &&
         isValidOptionalString(data, 'officialLabel', 120) &&
+        (!( 'examBoard' in data ) || (data.examBoard is string && (data.examBoard == '' || data.examBoard in ['WAEC', 'NECO', 'WAEC GCE', 'NECO GCE', 'JAMB UTME', 'NABTEB', 'Other']))) &&
+        (!( 'announcementType' in data ) || (data.announcementType is string && (data.announcementType == '' || data.announcementType in ['Result Release', 'Registration Notice', 'Timetable Update', 'Postponement', 'Official Notice', 'Result-Checking Guide', 'General Update']))) &&
+        (!( 'verificationStatus' in data ) || (data.verificationStatus is string && (data.verificationStatus == '' || data.verificationStatus in ['Confirmed', 'Unverified Report']))) &&
+        (!( 'expired' in data ) || data.expired is bool) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -208,6 +216,166 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidAdmissionRequest(data) {
+      return data.keys().hasAll([
+          'referenceNumber', 'fullName', 'email', 'whatsappPhone',
+          'preferredInstitution', 'institutionType', 'preferredCourse',
+          'oLevelExamType', 'serviceType', 'consent', 'status',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceNumber', 'fullName', 'email', 'whatsappPhone',
+          'preferredInstitution', 'institutionType', 'preferredCourse',
+          'jambRegNumber', 'utmeScore', 'oLevelExamType', 'serviceType',
+          'selectedPackage', 'additionalInfo', 'consent', 'status',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.referenceNumber is string && data.referenceNumber.size() >= 10 && data.referenceNumber.size() <= 20 &&
+        data.referenceNumber.matches('^ETC-[A-Z0-9]{6,12}$') &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.whatsappPhone is string && data.whatsappPhone.size() >= 7 && data.whatsappPhone.size() <= 30 &&
+        data.preferredInstitution is string && data.preferredInstitution.size() >= 2 && data.preferredInstitution.size() <= 160 &&
+        data.institutionType in ['University', 'Polytechnic', 'College of Education'] &&
+        data.preferredCourse is string && data.preferredCourse.size() >= 2 && data.preferredCourse.size() <= 160 &&
+        isValidOptionalString(data, 'jambRegNumber', 24) &&
+        (!( 'utmeScore' in data ) || (data.utmeScore is number && data.utmeScore >= 0 && data.utmeScore <= 400)) &&
+        data.oLevelExamType in ['WAEC', 'NECO', 'WAEC & NECO', 'GCE', 'NABTEB', 'Awaiting Result'] &&
+        data.serviceType in [
+          'Post-UTME registration',
+          'Direct Entry registration',
+          'Change of institution/course guidance',
+          'Admission eligibility assessment',
+          'O-Level result upload guidance',
+          'Admission status guidance',
+          'General admission consultation'
+        ] &&
+        isValidOptionalString(data, 'selectedPackage', 120) &&
+        isValidOptionalString(data, 'additionalInfo', 4000) &&
+        data.consent is bool &&
+        data.status in ['pending', 'contacted', 'in_progress', 'completed', 'cancelled'] &&
+        data.adminNotes is string && data.adminNotes.size() <= 3000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll([
+          'name', 'description', 'priceNgn', 'serviceType',
+          'active', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'description', 'priceNgn', 'serviceType',
+          'turnaround', 'deliverables', 'active', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+        data.priceNgn is number && data.priceNgn >= 100 && data.priceNgn <= 10000000 &&
+        data.serviceType in [
+          'Post-UTME registration',
+          'Direct Entry registration',
+          'Change of institution/course guidance',
+          'Admission eligibility assessment',
+          'O-Level result upload guidance',
+          'Admission status guidance',
+          'General admission consultation'
+        ] &&
+        isValidOptionalString(data, 'turnaround', 80) &&
+        (!( 'deliverables' in data ) || (
+          data.deliverables is list &&
+          data.deliverables.size() <= 8 &&
+          (data.deliverables.size() == 0 || (data.deliverables[0] is string && data.deliverables[0].size() <= 200))
+        )) &&
+        data.active is bool &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'reference', 'studentName', 'studentEmail', 'serviceId', 'serviceName',
+          'amountKobo', 'amountNgn', 'currency', 'status', 'mode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'reference', 'studentName', 'studentEmail', 'studentPhone',
+          'serviceId', 'serviceName', 'amountKobo', 'amountNgn', 'currency',
+          'status', 'admissionRequestId', 'admissionReference',
+          'gatewayResponse', 'channel', 'mode', 'paidAtIso', 'verifiedAtIso',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.reference is string && data.reference.size() >= 8 && data.reference.size() <= 64 &&
+        data.reference.matches('^[A-Za-z0-9_\\-]+$') &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120 &&
+        data.studentEmail is string && data.studentEmail.size() >= 5 && data.studentEmail.size() <= 160 &&
+        data.studentEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        isValidOptionalString(data, 'studentPhone', 30) &&
+        data.serviceId is string && data.serviceId.size() <= 128 &&
+        data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 160 &&
+        data.amountKobo is number && data.amountKobo >= 0 && data.amountKobo <= 1000000000 &&
+        data.amountNgn is number && data.amountNgn >= 0 && data.amountNgn <= 10000000 &&
+        data.currency == 'NGN' &&
+        data.status in ['pending', 'success', 'failed', 'abandoned', 'reversed', 'amount_mismatch'] &&
+        isValidOptionalString(data, 'admissionRequestId', 128) &&
+        isValidOptionalString(data, 'admissionReference', 32) &&
+        isValidOptionalString(data, 'gatewayResponse', 240) &&
+        isValidOptionalString(data, 'channel', 60) &&
+        data.mode in ['test', 'live'] &&
+        isValidOptionalString(data, 'paidAtIso', 40) &&
+        isValidOptionalString(data, 'verifiedAtIso', 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScholarship(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'shortDescription', 'fullDescription',
+          'eligibilityRequirements', 'benefits', 'country', 'institution',
+          'categories', 'studyLevel', 'fundingType', 'deadline',
+          'applicationProcedure', 'officialApplicationUrl',
+          'featured', 'status', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'title', 'featuredImageUrl', 'featuredImageAlt',
+          'shortDescription', 'fullDescription', 'eligibilityRequirements',
+          'benefits', 'country', 'institution', 'categories',
+          'studyLevel', 'fundingType', 'openingDate', 'deadline',
+          'requiredDocuments', 'applicationProcedure', 'officialApplicationUrl',
+          'seoTitle', 'metaDescription', 'featured', 'status',
+          'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        (!( 'featuredImageUrl' in data ) || isValidSafeUrl(data.featuredImageUrl, 1000)) &&
+        isValidOptionalString(data, 'featuredImageAlt', 240) &&
+        data.shortDescription is string && data.shortDescription.size() >= 10 && data.shortDescription.size() <= 400 &&
+        data.fullDescription is string && data.fullDescription.size() >= 10 && data.fullDescription.size() <= 20000 &&
+        data.eligibilityRequirements is string && data.eligibilityRequirements.size() >= 5 && data.eligibilityRequirements.size() <= 8000 &&
+        data.benefits is string && data.benefits.size() >= 5 && data.benefits.size() <= 6000 &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 100 &&
+        data.institution is string && data.institution.size() >= 2 && data.institution.size() <= 160 &&
+        data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 8 &&
+        data.categories[0] is string && data.categories[0].size() <= 60 &&
+        data.studyLevel in ['Secondary School', 'Undergraduate', 'Postgraduate', 'PhD', 'Multiple Levels'] &&
+        data.fundingType in ['Fully Funded', 'Partially Funded'] &&
+        (!( 'openingDate' in data ) || (data.openingDate is string && (data.openingDate == '' || data.openingDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))) &&
+        data.deadline is string && data.deadline.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isValidOptionalString(data, 'requiredDocuments', 4000) &&
+        data.applicationProcedure is string && data.applicationProcedure.size() >= 5 && data.applicationProcedure.size() <= 8000 &&
+        data.officialApplicationUrl is string && data.officialApplicationUrl.size() >= 8 && data.officialApplicationUrl.size() <= 500 &&
+        data.officialApplicationUrl.matches('^https?://.*') &&
+        isValidOptionalString(data, 'seoTitle', 120) &&
+        isValidOptionalString(data, 'metaDescription', 260) &&
+        data.featured is bool &&
+        data.status in ['Draft', 'Published'] &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ---------- Collections ----------
 
     // 1. Admin Registry (PII & RBAC isolated)
@@ -242,7 +410,9 @@ service cloud.firestore {
           'publishedAt', 'seoTitle', 'metaDescription', 'tags',
           'readTimeMinutes', 'status', 'featured', 'imageUrl', 'imageAlt',
           'imageCaption', 'institution', 'deadline', 'bodyContent',
-          'officialUrl', 'officialLabel', 'updatedAt'
+          'officialUrl', 'officialLabel',
+          'examBoard', 'announcementType', 'verificationStatus', 'expired',
+          'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(articleId);
     }
@@ -346,6 +516,302 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'brevoSynced', 'updatedAt']);
       allow delete: if isAdmin() && isValidSubscriberId(subscriberId);
+    }
+
+    // 8. Admission Assistance & Consultation Requests (PII isolated: public write-only create with consent, admin-only read/manage)
+    match /admission_requests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId) &&
+        isValidAdmissionRequest(incoming()) &&
+        incoming().consent == true &&
+        incoming().status == 'pending' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(requestId) &&
+        isValidAdmissionRequest(incoming()) &&
+        incoming().referenceNumber == existing().referenceNumber &&
+        incoming().consent == existing().consent &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // 9. Paid Services Catalog (Active services public read, admin-only write)
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(serviceId) &&
+        isValidService(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(serviceId) &&
+        isValidService(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'priceNgn', 'serviceType',
+          'turnaround', 'deliverables', 'active', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // 10. Financial Payment Records (Strictly admin-only; never public read or write)
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(paymentId) &&
+        isValidPayment(incoming()) &&
+        incoming().reference == paymentId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(paymentId) &&
+        isValidPayment(incoming()) &&
+        incoming().reference == existing().reference &&
+        incoming().amountKobo == existing().amountKobo &&
+        incoming().amountNgn == existing().amountNgn &&
+        incoming().currency == existing().currency &&
+        incoming().mode == existing().mode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'gatewayResponse', 'channel', 'paidAtIso', 'verifiedAtIso', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    function isValidDirectoryInstitution(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'type', 'state', 'city',
+          'verificationStatus', 'status', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'shortName', 'type', 'state', 'city',
+          'logoUrl', 'logoAlt', 'officialWebsiteUrl', 'officialApplicationUrl',
+          'overview', 'admissionRequirements', 'jambRequirement',
+          'oLevelRequirement', 'postUtmeInfo', 'openingDate', 'closingDate',
+          'contactEmail', 'contactPhone', 'contactAddress',
+          'verificationStatus', 'status', 'seoTitle', 'metaDescription',
+          'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.name is string && data.name.size() >= 3 && data.name.size() <= 180 &&
+        isValidOptionalString(data, 'shortName', 32) &&
+        data.type in [
+          'Federal University',
+          'State University',
+          'Private University',
+          'Federal Polytechnic',
+          'State Polytechnic',
+          'College of Education',
+          'Other Tertiary Institution'
+        ] &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+        (!( 'logoUrl' in data ) || isValidSafeUrl(data.logoUrl, 1000)) &&
+        isValidOptionalString(data, 'logoAlt', 200) &&
+        (!( 'officialWebsiteUrl' in data ) || isValidSafeUrl(data.officialWebsiteUrl, 500)) &&
+        (!( 'officialApplicationUrl' in data ) || isValidSafeUrl(data.officialApplicationUrl, 500)) &&
+        isValidOptionalString(data, 'overview', 10000) &&
+        isValidOptionalString(data, 'admissionRequirements', 8000) &&
+        isValidOptionalString(data, 'jambRequirement', 2000) &&
+        isValidOptionalString(data, 'oLevelRequirement', 2000) &&
+        isValidOptionalString(data, 'postUtmeInfo', 6000) &&
+        (!( 'openingDate' in data ) || (data.openingDate is string && (data.openingDate == '' || data.openingDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))) &&
+        (!( 'closingDate' in data ) || (data.closingDate is string && (data.closingDate == '' || data.closingDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))) &&
+        isValidOptionalString(data, 'contactEmail', 160) &&
+        isValidOptionalString(data, 'contactPhone', 60) &&
+        isValidOptionalString(data, 'contactAddress', 300) &&
+        data.verificationStatus in ['Verified', 'Awaiting Confirmation'] &&
+        data.status in ['Draft', 'Published'] &&
+        isValidOptionalString(data, 'seoTitle', 120) &&
+        isValidOptionalString(data, 'metaDescription', 260) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstitutionCourse(data) {
+      return data.keys().hasAll([
+          'institutionId', 'institutionSlug', 'institutionName',
+          'courseName', 'award', 'verified', 'status',
+          'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'institutionId', 'institutionSlug', 'institutionName',
+          'courseName', 'faculty', 'award', 'duration',
+          'utmeSubjects', 'oLevelRequirement', 'jambCutOffNote',
+          'verified', 'status', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.institutionId is string && data.institutionId.size() >= 1 && data.institutionId.size() <= 128 &&
+        data.institutionSlug is string && data.institutionSlug.size() >= 2 && data.institutionSlug.size() <= 160 &&
+        data.institutionName is string && data.institutionName.size() >= 2 && data.institutionName.size() <= 180 &&
+        data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 160 &&
+        isValidOptionalString(data, 'faculty', 140) &&
+        data.award in [
+          'B.Sc', 'B.Eng', 'B.A', 'LL.B', 'MBBS', 'B.Pharm', 'B.Tech',
+          'B.Ed', 'ND', 'HND', 'NCE', 'Certificate / Diploma', 'Other'
+        ] &&
+        isValidOptionalString(data, 'duration', 60) &&
+        isValidOptionalString(data, 'utmeSubjects', 500) &&
+        isValidOptionalString(data, 'oLevelRequirement', 1000) &&
+        isValidOptionalString(data, 'jambCutOffNote', 500) &&
+        data.verified is bool &&
+        data.status in ['Draft', 'Published'] &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstitutionAdmissionUpdate(data) {
+      return data.keys().hasAll([
+          'slug', 'institutionId', 'institutionSlug', 'institutionName',
+          'state', 'admissionYear', 'category', 'title', 'summary', 'details',
+          'verified', 'expired', 'status', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'institutionId', 'institutionSlug', 'institutionName',
+          'state', 'admissionYear', 'category', 'title', 'summary', 'details',
+          'openingDate', 'deadline', 'officialApplicationUrl',
+          'verified', 'expired', 'status', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.institutionId is string && data.institutionId.size() >= 1 && data.institutionId.size() <= 128 &&
+        data.institutionSlug is string && data.institutionSlug.size() >= 2 && data.institutionSlug.size() <= 160 &&
+        data.institutionName is string && data.institutionName.size() >= 2 && data.institutionName.size() <= 180 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.admissionYear is string && data.admissionYear.size() >= 4 && data.admissionYear.size() <= 20 &&
+        data.category in [
+          'Post-UTME Registration',
+          'Admission Screening Update',
+          'Admission List',
+          'Supplementary Admission',
+          'Direct Entry Update',
+          'Departmental Cut-Off Mark'
+        ] &&
+        data.title is string && data.title.size() >= 5 && data.title.size() <= 180 &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 500 &&
+        data.details is string && data.details.size() >= 10 && data.details.size() <= 15000 &&
+        (!( 'openingDate' in data ) || (data.openingDate is string && (data.openingDate == '' || data.openingDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))) &&
+        (!( 'deadline' in data ) || (data.deadline is string && (data.deadline == '' || data.deadline.matches('^\\d{4}-\\d{2}-\\d{2}$')))) &&
+        (!( 'officialApplicationUrl' in data ) || isValidSafeUrl(data.officialApplicationUrl, 500)) &&
+        data.verified is bool &&
+        data.expired is bool &&
+        data.status in ['Draft', 'Published'] &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 11. Scholarships Directory (Published public read, Draft admin-only, strictly admin-only write)
+    match /scholarships/{scholarshipId} {
+      allow get: if isValidId(scholarshipId) && (existing().status == 'Published' || isAdmin());
+      allow list: if existing().status == 'Published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(scholarshipId) &&
+        isValidScholarship(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(scholarshipId) &&
+        isValidScholarship(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'featuredImageUrl', 'featuredImageAlt',
+          'shortDescription', 'fullDescription', 'eligibilityRequirements',
+          'benefits', 'country', 'institution', 'categories',
+          'studyLevel', 'fundingType', 'openingDate', 'deadline',
+          'requiredDocuments', 'applicationProcedure', 'officialApplicationUrl',
+          'seoTitle', 'metaDescription', 'featured', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(scholarshipId);
+    }
+
+    // 12. Nigerian Institution Directory (Published public read, Draft admin-only, strictly admin-only write)
+    match /institutions/{institutionId} {
+      allow get: if isValidId(institutionId) && (existing().status == 'Published' || isAdmin());
+      allow list: if existing().status == 'Published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(institutionId) &&
+        isValidDirectoryInstitution(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(institutionId) &&
+        isValidDirectoryInstitution(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'name', 'shortName', 'type', 'state', 'city',
+          'logoUrl', 'logoAlt', 'officialWebsiteUrl', 'officialApplicationUrl',
+          'overview', 'admissionRequirements', 'jambRequirement',
+          'oLevelRequirement', 'postUtmeInfo', 'openingDate', 'closingDate',
+          'contactEmail', 'contactPhone', 'contactAddress',
+          'verificationStatus', 'status', 'seoTitle', 'metaDescription', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(institutionId);
+    }
+
+    // 13. Institution Courses & Programmes (Published public read, Draft admin-only, strictly admin-only write)
+    match /institution_courses/{courseId} {
+      allow get: if isValidId(courseId) && (existing().status == 'Published' || isAdmin());
+      allow list: if existing().status == 'Published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(courseId) &&
+        isValidInstitutionCourse(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(courseId) &&
+        isValidInstitutionCourse(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'institutionId', 'institutionSlug', 'institutionName',
+          'courseName', 'faculty', 'award', 'duration',
+          'utmeSubjects', 'oLevelRequirement', 'jambCutOffNote',
+          'verified', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    // 14. Institution Admission Updates (Published public read, Draft admin-only, strictly admin-only write)
+    match /admission_updates/{updateId} {
+      allow get: if isValidId(updateId) && (existing().status == 'Published' || isAdmin());
+      allow list: if existing().status == 'Published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(updateId) &&
+        isValidInstitutionAdmissionUpdate(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(updateId) &&
+        isValidInstitutionAdmissionUpdate(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'institutionId', 'institutionSlug', 'institutionName',
+          'state', 'admissionYear', 'category', 'title', 'summary', 'details',
+          'openingDate', 'deadline', 'officialApplicationUrl',
+          'verified', 'expired', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(updateId);
     }
   }
 }

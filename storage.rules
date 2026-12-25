@@ -28,6 +28,18 @@ service firebase.storage {
       allow delete: if isVerifiedAdmin();
     }
 
+    match /scholarships/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedAdmin() && isSafeImage();
+      allow delete: if isVerifiedAdmin();
+    }
+
+    match /institutions/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedAdmin() && isSafeImage();
+      allow delete: if isVerifiedAdmin();
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

@@ -1,7 +1,20 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { AlertCircle, Eye, ImagePlus, Pencil, Upload, X } from 'lucide-react';
 import { ArticleWritePayload, uploadImageToStorage } from '../../services/firestoreService';
-import { ALL_ARTICLE_CATEGORIES, Article, ArticleCategory, ArticleStatus, getCategoryMeta } from '../../types/content';
+import {
+  ALL_ARTICLE_CATEGORIES,
+  Article,
+  ArticleCategory,
+  ArticleStatus,
+  EXAM_ANNOUNCEMENT_TYPES,
+  EXAM_ARTICLE_CATEGORIES,
+  EXAM_BOARD_OPTIONS,
+  EXAM_VERIFICATION_STATUSES,
+  ExamAnnouncementType,
+  ExamBoardOption,
+  ExamVerificationStatus,
+  getCategoryMeta,
+} from '../../types/content';
 
 interface ArticleEditorModalProps {
   initialArticle: Article | null;
@@ -56,6 +69,16 @@ export function ArticleEditorModal({
         .join('\n\n') ||
       ''
   );
+  const [examBoard, setExamBoard] = useState<'' | ExamBoardOption>(initialArticle?.examBoard || '');
+  const [announcementType, setAnnouncementType] = useState<'' | ExamAnnouncementType>(
+    initialArticle?.announcementType || ''
+  );
+  const [verificationStatus, setVerificationStatus] = useState<ExamVerificationStatus>(
+    initialArticle?.verificationStatus || 'Confirmed'
+  );
+  const [expired, setExpired] = useState(Boolean(initialArticle?.expired));
+
+  const isExamCategory = EXAM_ARTICLE_CATEGORIES.includes(category);
 
   const [previewMode, setPreviewMode] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -130,6 +153,10 @@ export function ArticleEditorModal({
           bodyContent: bodyContent.trim(),
           officialLabel: officialLabel.trim(),
           officialUrl: officialUrl.trim(),
+          examBoard: isExamCategory ? examBoard : '',
+          announcementType: isExamCategory ? announcementType : '',
+          verificationStatus: isExamCategory ? verificationStatus : '',
+          expired: isExamCategory ? expired : false,
         },
         initialArticle?.id
       );
@@ -364,6 +391,87 @@ export function ArticleEditorModal({
               />
             </div>
           </div>
+
+          {/* Examination Update Metadata (shown for exam categories) */}
+          {isExamCategory && (
+            <div className="border border-gold-200 bg-gold-50/60 p-4 sm:p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gold-800">
+                Examination Update Metadata
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Distinguish confirmed official notices from unverified reports and flag outdated schedules cleanly. Never ask students for PINs or passwords.
+              </p>
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="art-exam-board" className="mb-1 block text-xs font-semibold text-slate-800">
+                    Examination Board
+                  </label>
+                  <select
+                    id="art-exam-board"
+                    value={examBoard}
+                    onChange={(e) => setExamBoard(e.target.value as '' | ExamBoardOption)}
+                    className="h-10 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                  >
+                    <option value="">Select board...</option>
+                    {EXAM_BOARD_OPTIONS.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="art-ann-type" className="mb-1 block text-xs font-semibold text-slate-800">
+                    Announcement Type
+                  </label>
+                  <select
+                    id="art-ann-type"
+                    value={announcementType}
+                    onChange={(e) => setAnnouncementType(e.target.value as '' | ExamAnnouncementType)}
+                    className="h-10 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                  >
+                    <option value="">Select type...</option>
+                    {EXAM_ANNOUNCEMENT_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="art-verify-status" className="mb-1 block text-xs font-semibold text-slate-800">
+                    Verification Status
+                  </label>
+                  <select
+                    id="art-verify-status"
+                    value={verificationStatus}
+                    onChange={(e) => setVerificationStatus(e.target.value as ExamVerificationStatus)}
+                    className="h-10 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                  >
+                    {EXAM_VERIFICATION_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-end pb-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-navy-900">
+                    <input
+                      type="checkbox"
+                      checked={expired}
+                      onChange={(e) => setExpired(e.target.checked)}
+                      className="h-4 w-4 accent-navy-900"
+                    />
+                    Mark as Outdated / Expired Announcement
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Featured Image Upload (Firebase Storage) */}
           <div className="border-t border-slate-200 pt-5">

@@ -2,10 +2,16 @@ import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } fro
 import {
   AlertCircle,
   ArrowLeft,
+  Award,
+  Briefcase,
+  Building2,
   CheckCircle2,
+  ClipboardCheck,
+  CreditCard,
   Eye,
   FileText,
   FolderOpen,
+  GraduationCap,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -20,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { isExamArticle } from '../../data/examDirectory';
 import { INITIAL_ARTICLES } from '../../data/seedData';
 import {
   ArticleWritePayload,
@@ -31,11 +38,18 @@ import {
   deleteEnquiry,
   deleteNewsletterSubscriber,
   getSiteSettings,
+  listAdmissionRequests,
+  listAllAdmissionUpdatesAdmin,
   listAllAdsAdmin,
   listAllAnnouncementsAdmin,
   listAllArticlesAdmin,
+  listAllCoursesAdmin,
+  listAllInstitutionsAdmin,
+  listAllScholarshipsAdmin,
+  listAllServicesAdmin,
   listEnquiries,
   listNewsletterSubscribers,
+  listPaymentRecords,
   saveAd,
   saveAnnouncement,
   saveSiteSettings,
@@ -46,6 +60,7 @@ import {
   uploadImageToStorage,
 } from '../../services/firestoreService';
 import {
+  AdmissionRequest,
   AdPlacement,
   Advertisement,
   ALL_ARTICLE_CATEGORIES,
@@ -53,20 +68,38 @@ import {
   Article,
   ArticleCategory,
   ArticleStatus,
+  DirectoryInstitution,
   EnquiryStatus,
+  InstitutionAdmissionUpdate,
+  InstitutionCourse,
   NewsletterStatus,
   NewsletterSubscriber,
+  PaidService,
+  PaymentRecord,
   RouteState,
+  Scholarship,
   SiteSettings,
   StudentEnquiry,
 } from '../../types/content';
-import { formatEditorialDate, WHATSAPP_LINK } from '../../utils/seo';
+import { buildWhatsappLink, formatEditorialDate } from '../../utils/seo';
+import { AdmissionRequestsPanel } from './AdmissionRequestsPanel';
 import { ArticleEditorModal } from './ArticleEditorModal';
+import { ExamResultsManagementPanel } from './ExamResultsManagementPanel';
+import { InstitutionsManagementPanel } from './InstitutionsManagementPanel';
+import { PaymentsPanel } from './PaymentsPanel';
+import { ScholarshipsManagementPanel } from './ScholarshipsManagementPanel';
+import { ServicesManagementPanel } from './ServicesManagementPanel';
 
 type AdminSection =
   | { view: 'overview' }
   | { view: 'articles' }
+  | { view: 'results_exams' }
+  | { view: 'scholarships' }
+  | { view: 'institutions' }
   | { view: 'category'; category: ArticleCategory }
+  | { view: 'admissions_requests' }
+  | { view: 'services' }
+  | { view: 'payments' }
   | { view: 'enquiries' }
   | { view: 'newsletter' }
   | { view: 'website' };
@@ -85,6 +118,13 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [articles, setArticles] = useState<Article[]>([]);
+  const [scholarships, setScholarships] = useState<Scholarship[]>([]);
+  const [directoryInstitutions, setDirectoryInstitutions] = useState<DirectoryInstitution[]>([]);
+  const [institutionCourses, setInstitutionCourses] = useState<InstitutionCourse[]>([]);
+  const [admissionUpdates, setAdmissionUpdates] = useState<InstitutionAdmissionUpdate[]>([]);
+  const [admissionRequests, setAdmissionRequests] = useState<AdmissionRequest[]>([]);
+  const [services, setServices] = useState<PaidService[]>([]);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [enquiries, setEnquiries] = useState<StudentEnquiry[]>([]);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [brevoConfigured, setBrevoConfigured] = useState<boolean | null>(null);
@@ -147,8 +187,29 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
     setLoading(true);
     setLoadError(null);
     try {
-      const [arts, enqs, subs, anns, adList, siteCfg] = await Promise.all([
+      const [
+        arts,
+        schList,
+        instList,
+        courseList,
+        updList,
+        admReqs,
+        svcList,
+        payList,
+        enqs,
+        subs,
+        anns,
+        adList,
+        siteCfg,
+      ] = await Promise.all([
         listAllArticlesAdmin(),
+        listAllScholarshipsAdmin(),
+        listAllInstitutionsAdmin(),
+        listAllCoursesAdmin(),
+        listAllAdmissionUpdatesAdmin(),
+        listAdmissionRequests(),
+        listAllServicesAdmin(),
+        listPaymentRecords(),
         listEnquiries(),
         listNewsletterSubscribers(),
         listAllAnnouncementsAdmin(),
@@ -156,6 +217,13 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
         getSiteSettings(),
       ]);
       setArticles(arts);
+      setScholarships(schList);
+      setDirectoryInstitutions(instList);
+      setInstitutionCourses(courseList);
+      setAdmissionUpdates(updList);
+      setAdmissionRequests(admReqs);
+      setServices(svcList);
+      setPayments(payList);
       setEnquiries(enqs);
       setSubscribers(subs);
       setAnnouncements(anns);
@@ -184,12 +252,18 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
     return {
       published: articles.filter((a) => a.status === 'Published').length,
       drafts: articles.filter((a) => a.status === 'Draft').length,
-      scholarships: articles.filter((a) => a.category === 'Scholarships').length,
+      examUpdates: articles.filter((a) => isExamArticle(a)).length,
+      scholarships: scholarships.length,
+      institutions: directoryInstitutions.length,
       admissions: articles.filter((a) => a.category === 'Admission Updates').length,
       enquiries: enquiries.length,
       newEnquiries: enquiries.filter((e) => e.status === 'New').length,
+      admissionRequests: admissionRequests.length,
+      pendingRequests: admissionRequests.filter((r) => r.status === 'pending').length,
+      paidServices: services.filter((s) => s.active).length,
+      successfulPayments: payments.filter((p) => p.status === 'success').length,
     };
-  }, [articles, enquiries]);
+  }, [articles, scholarships, directoryInstitutions, enquiries, admissionRequests, services, payments]);
 
   const filteredArticles = useMemo(() => {
     const q = articleSearch.trim().toLowerCase();
@@ -306,6 +380,10 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
           bodyContent: art.bodyContent || art.sections.flatMap((s) => s.paragraphs).join('\n\n'),
           officialUrl: art.officialReference?.url,
           officialLabel: art.officialReference?.label,
+          examBoard: art.examBoard || '',
+          announcementType: art.announcementType || '',
+          verificationStatus: art.verificationStatus || '',
+          expired: Boolean(art.expired),
         },
         user.uid
       );
@@ -484,13 +562,25 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
       ? 'Dashboard Overview'
       : section.view === 'articles'
         ? 'All Articles'
-        : section.view === 'category'
-          ? section.category
-          : section.view === 'enquiries'
-            ? 'Student Enquiries'
-            : section.view === 'newsletter'
-              ? 'Newsletter Subscribers'
-              : 'Website Management';
+        : section.view === 'results_exams'
+          ? 'Results & Exams'
+          : section.view === 'scholarships'
+          ? 'Scholarships Management'
+          : section.view === 'institutions'
+            ? 'Institutions Directory'
+            : section.view === 'category'
+            ? section.category
+            : section.view === 'admissions_requests'
+              ? 'Admission Requests'
+              : section.view === 'services'
+                ? 'Paid Services'
+                : section.view === 'payments'
+                  ? 'Payments'
+                  : section.view === 'enquiries'
+                    ? 'Student Enquiries'
+                    : section.view === 'newsletter'
+                      ? 'Newsletter Subscribers'
+                      : 'Website Management';
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-navy-950 text-slate-200">
@@ -540,6 +630,104 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
               All Articles
             </span>
             <span className="font-mono text-xs tabular-nums text-slate-400">{articles.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectNav({ view: 'results_exams' })}
+            className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors ${
+              section.view === 'results_exams'
+                ? 'bg-navy-800 font-semibold text-white'
+                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <ClipboardCheck className="h-4 w-4 text-gold-400" aria-hidden="true" />
+              Results &amp; Exams
+            </span>
+            <span className="font-mono text-xs tabular-nums text-slate-400">{stats.examUpdates}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectNav({ view: 'scholarships' })}
+            className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors ${
+              section.view === 'scholarships'
+                ? 'bg-navy-800 font-semibold text-white'
+                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <Award className="h-4 w-4 text-gold-400" aria-hidden="true" />
+              Scholarships
+            </span>
+            <span className="font-mono text-xs tabular-nums text-slate-400">{scholarships.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectNav({ view: 'institutions' })}
+            className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors ${
+              section.view === 'institutions'
+                ? 'bg-navy-800 font-semibold text-white'
+                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <Building2 className="h-4 w-4 text-gold-400" aria-hidden="true" />
+              Institutions
+            </span>
+            <span className="font-mono text-xs tabular-nums text-slate-400">
+              {directoryInstitutions.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectNav({ view: 'admissions_requests' })}
+            className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors ${
+              section.view === 'admissions_requests'
+                ? 'bg-navy-800 font-semibold text-white'
+                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <GraduationCap className="h-4 w-4 text-gold-400" aria-hidden="true" />
+              Admission Requests
+            </span>
+            {stats.pendingRequests > 0 ? (
+              <span className="bg-gold-500 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-navy-950">
+                {stats.pendingRequests}
+              </span>
+            ) : (
+              <span className="font-mono text-xs tabular-nums text-slate-400">{stats.admissionRequests}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => selectNav({ view: 'services' })}
+            className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors ${
+              section.view === 'services'
+                ? 'bg-navy-800 font-semibold text-white'
+                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <Briefcase className="h-4 w-4 text-gold-400" aria-hidden="true" />
+              Paid Services
+            </span>
+            <span className="font-mono text-xs tabular-nums text-slate-400">{services.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectNav({ view: 'payments' })}
+            className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors ${
+              section.view === 'payments'
+                ? 'bg-navy-800 font-semibold text-white'
+                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <CreditCard className="h-4 w-4 text-gold-400" aria-hidden="true" />
+              Payments
+            </span>
+            <span className="font-mono text-xs tabular-nums text-slate-400">{payments.length}</span>
           </button>
           <button
             type="button"
@@ -733,13 +921,14 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
             </div>
           ) : section.view === 'overview' ? (
             <div className="space-y-8">
-              {/* 5 Overview Metrics */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+              {/* Overview Metrics */}
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
                 {[
                   { label: 'Published Articles', value: stats.published },
                   { label: 'Draft Articles', value: stats.drafts },
-                  { label: 'Scholarship Posts', value: stats.scholarships },
-                  { label: 'Admission Updates', value: stats.admissions },
+                  { label: 'Scholarships', value: stats.scholarships },
+                  { label: 'Institutions', value: stats.institutions },
+                  { label: 'Admission Requests', value: stats.admissionRequests },
                   { label: 'Student Enquiries', value: stats.enquiries },
                 ].map((card) => (
                   <div key={card.label} className="border border-slate-200 bg-white p-5">
@@ -981,6 +1170,48 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                 </table>
               </div>
             </div>
+          ) : section.view === 'results_exams' ? (
+            <ExamResultsManagementPanel
+              articles={articles}
+              onSaveArticle={handleSaveArticle}
+              onDeleteArticle={handleDeleteArticle}
+              onNotify={notify}
+              onNavigate={onNavigate}
+            />
+          ) : section.view === 'scholarships' ? (
+            <ScholarshipsManagementPanel
+              scholarships={scholarships}
+              onRefresh={refreshAll}
+              onNotify={notify}
+              onNavigate={onNavigate}
+            />
+          ) : section.view === 'institutions' ? (
+            <InstitutionsManagementPanel
+              institutions={directoryInstitutions}
+              courses={institutionCourses}
+              admissionUpdates={admissionUpdates}
+              onRefresh={refreshAll}
+              onNotify={notify}
+              onNavigate={onNavigate}
+            />
+          ) : section.view === 'admissions_requests' ? (
+            <AdmissionRequestsPanel
+              requests={admissionRequests}
+              onRefresh={refreshAll}
+              onNotify={notify}
+            />
+          ) : section.view === 'services' ? (
+            <ServicesManagementPanel
+              services={services}
+              onRefresh={refreshAll}
+              onNotify={notify}
+            />
+          ) : section.view === 'payments' ? (
+            <PaymentsPanel
+              payments={payments}
+              onRefresh={refreshAll}
+              onNotify={notify}
+            />
           ) : section.view === 'enquiries' ? (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
               <div className="space-y-4 xl:col-span-7">
@@ -1086,7 +1317,10 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                         </a>
                         {selectedEnquiry.phone && (
                           <a
-                            href={WHATSAPP_LINK(`Hello ${selectedEnquiry.name}, regarding your Edutech Consult enquiry: `)}
+                            href={buildWhatsappLink(
+                              selectedEnquiry.phone,
+                              `Hello ${selectedEnquiry.name}, regarding your Edutech Consult enquiry: `
+                            )}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-navy-900"

@@ -394,6 +394,530 @@
         }
       },
       "required": ["email", "source", "consent", "status", "brevoSynced", "createdAt", "updatedAt"]
+    },
+    "AdmissionRequest": {
+      "title": "AdmissionRequest",
+      "description": "Private student admission assistance and consultation requests containing contact PII and admin-only tracking notes. Never stores passwords or OTPs.",
+      "type": "object",
+      "properties": {
+        "referenceNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^ETC-[A-Z0-9]{6,12}$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "whatsappPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 30
+        },
+        "preferredInstitution": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "institutionType": {
+          "type": "string",
+          "enum": ["University", "Polytechnic", "College of Education"]
+        },
+        "preferredCourse": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "jambRegNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "utmeScore": {
+          "type": "number"
+        },
+        "oLevelExamType": {
+          "type": "string",
+          "enum": ["WAEC", "NECO", "WAEC & NECO", "GCE", "NABTEB", "Awaiting Result"]
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "Post-UTME registration",
+            "Direct Entry registration",
+            "Change of institution/course guidance",
+            "Admission eligibility assessment",
+            "O-Level result upload guidance",
+            "Admission status guidance",
+            "General admission consultation"
+          ]
+        },
+        "selectedPackage": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "additionalInfo": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "consent": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "contacted", "in_progress", "completed", "cancelled"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "referenceNumber",
+        "fullName",
+        "email",
+        "whatsappPhone",
+        "preferredInstitution",
+        "institutionType",
+        "preferredCourse",
+        "oLevelExamType",
+        "serviceType",
+        "consent",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaidService": {
+      "title": "PaidService",
+      "description": "Admin-managed admission assistance and consultation services priced in Nigerian Naira.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "priceNgn": {
+          "type": "number"
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "Post-UTME registration",
+            "Direct Entry registration",
+            "Change of institution/course guidance",
+            "Admission eligibility assessment",
+            "O-Level result upload guidance",
+            "Admission status guidance",
+            "General admission consultation"
+          ]
+        },
+        "turnaround": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deliverables": {
+          "type": "array",
+          "description": "Up to 8 short deliverable bullet strings."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "priceNgn",
+        "serviceType",
+        "active",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Server-verified Paystack payment records synced exclusively by authorized administrators. Never stores card numbers or CVV.",
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "studentPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "serviceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "amountKobo": {
+          "type": "number"
+        },
+        "amountNgn": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["NGN"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "success", "failed", "abandoned", "reversed", "amount_mismatch"]
+        },
+        "admissionRequestId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "admissionReference": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "gatewayResponse": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "channel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["test", "live"]
+        },
+        "paidAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "verifiedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reference",
+        "studentName",
+        "studentEmail",
+        "serviceId",
+        "serviceName",
+        "amountKobo",
+        "amountNgn",
+        "currency",
+        "status",
+        "mode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Scholarship": {
+      "title": "Scholarship",
+      "description": "Dynamic scholarship listings with automated deadline expiry checks, categories, official application URLs, and SEO metadata.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "featuredImageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "featuredImageAlt": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "fullDescription": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20000
+        },
+        "eligibilityRequirements": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 8000
+        },
+        "benefits": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 6000
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "institution": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "categories": {
+          "type": "array",
+          "description": "Up to 8 scholarship categories."
+        },
+        "studyLevel": {
+          "type": "string",
+          "enum": ["Secondary School", "Undergraduate", "Postgraduate", "PhD", "Multiple Levels"]
+        },
+        "fundingType": {
+          "type": "string",
+          "enum": ["Fully Funded", "Partially Funded"]
+        },
+        "openingDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "deadline": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "requiredDocuments": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "applicationProcedure": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 8000
+        },
+        "officialApplicationUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "metaDescription": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Published"]
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "shortDescription",
+        "fullDescription",
+        "eligibilityRequirements",
+        "benefits",
+        "country",
+        "institution",
+        "categories",
+        "studyLevel",
+        "fundingType",
+        "deadline",
+        "applicationProcedure",
+        "officialApplicationUrl",
+        "featured",
+        "status",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectoryInstitution": {
+      "title": "DirectoryInstitution",
+      "description": "Nigerian tertiary institution profile with verification status, optional official links, admission criteria, and contact info.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 160, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "shortName": { "type": "string", "maxLength": 32 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Federal University",
+            "State University",
+            "Private University",
+            "Federal Polytechnic",
+            "State Polytechnic",
+            "College of Education",
+            "Other Tertiary Institution"
+          ]
+        },
+        "state": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "logoAlt": { "type": "string", "maxLength": 200 },
+        "officialWebsiteUrl": { "type": "string", "maxLength": 500 },
+        "officialApplicationUrl": { "type": "string", "maxLength": 500 },
+        "overview": { "type": "string", "maxLength": 10000 },
+        "admissionRequirements": { "type": "string", "maxLength": 8000 },
+        "jambRequirement": { "type": "string", "maxLength": 2000 },
+        "oLevelRequirement": { "type": "string", "maxLength": 2000 },
+        "postUtmeInfo": { "type": "string", "maxLength": 6000 },
+        "openingDate": { "type": "string", "maxLength": 16 },
+        "closingDate": { "type": "string", "maxLength": 16 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 60 },
+        "contactAddress": { "type": "string", "maxLength": 300 },
+        "verificationStatus": { "type": "string", "enum": ["Verified", "Awaiting Confirmation"] },
+        "status": { "type": "string", "enum": ["Draft", "Published"] },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "metaDescription": { "type": "string", "maxLength": 260 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "type", "state", "city", "verificationStatus", "status", "authorUid", "createdAt", "updatedAt"]
+    },
+    "InstitutionCourse": {
+      "title": "InstitutionCourse",
+      "description": "Course or academic programme linked to a Nigerian tertiary institution.",
+      "type": "object",
+      "properties": {
+        "institutionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "institutionSlug": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "institutionName": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "courseName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "faculty": { "type": "string", "maxLength": 140 },
+        "award": {
+          "type": "string",
+          "enum": ["B.Sc", "B.Eng", "B.A", "LL.B", "MBBS", "B.Pharm", "B.Tech", "B.Ed", "ND", "HND", "NCE", "Certificate / Diploma", "Other"]
+        },
+        "duration": { "type": "string", "maxLength": 60 },
+        "utmeSubjects": { "type": "string", "maxLength": 500 },
+        "oLevelRequirement": { "type": "string", "maxLength": 1000 },
+        "jambCutOffNote": { "type": "string", "maxLength": 500 },
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Draft", "Published"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["institutionId", "institutionSlug", "institutionName", "courseName", "award", "verified", "status", "authorUid", "createdAt", "updatedAt"]
+    },
+    "InstitutionAdmissionUpdate": {
+      "title": "InstitutionAdmissionUpdate",
+      "description": "Verified admission announcement linked to a Nigerian tertiary institution.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 160, "pattern": "^[a-z0-9-]+$" },
+        "institutionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "institutionSlug": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "institutionName": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "admissionYear": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Post-UTME Registration",
+            "Admission Screening Update",
+            "Admission List",
+            "Supplementary Admission",
+            "Direct Entry Update",
+            "Departmental Cut-Off Mark"
+          ]
+        },
+        "title": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "details": { "type": "string", "minLength": 10, "maxLength": 15000 },
+        "openingDate": { "type": "string", "maxLength": 16 },
+        "deadline": { "type": "string", "maxLength": 16 },
+        "officialApplicationUrl": { "type": "string", "maxLength": 500 },
+        "verified": { "type": "boolean" },
+        "expired": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Draft", "Published"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "institutionId", "institutionSlug", "institutionName", "state", "admissionYear", "category", "title", "summary", "details", "verified", "expired", "status", "authorUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -424,6 +948,34 @@
     "/newsletter_subscribers/{subscriberId}": {
       "schema": { "$ref": "#/entities/NewsletterSubscriber" },
       "description": "Newsletter subscribers keyed by SHA-256 hex hash of normalized email; write-only create for visitors, read/manage for admins."
+    },
+    "/admission_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/AdmissionRequest" },
+      "description": "Private student admission assistance and consultation requests; write-only create with consent for visitors, strictly admin-only read, update, and delete."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/PaidService" },
+      "description": "Paid consultation and admission services; active services are publicly readable, all mutations are strictly admin-only."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Financial payment records keyed by Paystack reference; strictly admin-only read and write."
+    },
+    "/scholarships/{scholarshipId}": {
+      "schema": { "$ref": "#/entities/Scholarship" },
+      "description": "Dynamic scholarships managed strictly by admins; Published scholarships are publicly readable."
+    },
+    "/institutions/{institutionId}": {
+      "schema": { "$ref": "#/entities/DirectoryInstitution" },
+      "description": "Nigerian tertiary institutions; Published records are publicly readable, all writes admin-only."
+    },
+    "/institution_courses/{courseId}": {
+      "schema": { "$ref": "#/entities/InstitutionCourse" },
+      "description": "Courses and programmes offered by directory institutions; Published records are publicly readable, all writes admin-only."
+    },
+    "/admission_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/InstitutionAdmissionUpdate" },
+      "description": "Admission announcements linked to directory institutions; Published records are publicly readable, all writes admin-only."
     }
   }
 }

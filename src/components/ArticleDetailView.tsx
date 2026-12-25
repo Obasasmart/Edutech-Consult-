@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, MessageCircle, Share2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  MessageCircle,
+  Share2,
+} from 'lucide-react';
+import { isExamArticle, isExamArticleExpired } from '../data/examDirectory';
 import { Article, CATEGORY_DIRECTORY, getCategoryMeta, RouteState, SiteSettings } from '../types/content';
 import { buildWhatsappLink, formatEditorialDate, WHATSAPP_DISPLAY_NUMBER } from '../utils/seo';
 import { ArticleMeta } from './ArticleMeta';
@@ -107,8 +118,33 @@ export function ArticleDetailView({
             category={catMeta.label}
             publishedAt={article.publishedAt}
             readTimeMinutes={article.readTimeMinutes}
-            extra={article.institution}
+            extra={article.examBoard || article.institution}
           />
+          {isExamArticle(article) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
+              {article.announcementType && (
+                <span className="border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-navy-900">
+                  {article.announcementType}
+                </span>
+              )}
+              {article.verificationStatus === 'Unverified Report' ? (
+                <span className="inline-flex items-center gap-1 border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-amber-900">
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                  Unverified Report — Await Official Confirmation
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-emerald-900">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Confirmed Announcement
+                </span>
+              )}
+              {isExamArticleExpired(article) && (
+                <span className="border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-slate-700">
+                  Outdated / Expired
+                </span>
+              )}
+            </div>
+          )}
           <h1 className="mt-4 font-serif text-3xl font-bold leading-[1.16] tracking-tight text-navy-900 sm:text-4xl lg:text-5xl">
             {article.title}
           </h1>

@@ -9,10 +9,12 @@ import {
   Institution,
   InstitutionType,
   RouteState,
+  Scholarship,
   ScholarshipRecord,
   StudyResource,
 } from '../types/content';
 import { saveNewsletterSubscriber } from '../services/firestoreService';
+import { formatScholarshipDate, getScholarshipTiming } from '../utils/scholarshipStatus';
 import { WHATSAPP_LINK } from '../utils/seo';
 import { ArticleMeta } from './ArticleMeta';
 import { MediaFrame } from './MediaFrame';
@@ -20,6 +22,7 @@ import { MediaFrame } from './MediaFrame';
 interface HomeViewProps {
   articles: Article[];
   scholarships: ScholarshipRecord[];
+  liveScholarships?: Scholarship[];
   examGuides: ExamGuide[];
   institutions: Institution[];
   resources: StudyResource[];
@@ -37,6 +40,7 @@ const INST_FILTERS: ('All' | InstitutionType)[] = [
 export function HomeView({
   articles,
   scholarships,
+  liveScholarships = [],
   examGuides,
   institutions,
   resources,
@@ -51,6 +55,17 @@ export function HomeView({
     'idle' | 'submitting' | 'error' | 'duplicate' | 'subscribed' | 'saved_no_brevo'
   >('idle');
   const [newsletterMessage, setNewsletterMessage] = useState('');
+
+  const openLiveScholarships = useMemo(
+    () =>
+      liveScholarships
+        .filter((s) => !getScholarshipTiming(s).isExpired)
+        .sort((a, b) => {
+          if (a.featured !== b.featured) return a.featured ? -1 : 1;
+          return a.deadline.localeCompare(b.deadline);
+        }),
+    [liveScholarships]
+  );
 
   const admissionArticles = useMemo(
     () => articles.filter((a) => a.category === 'Admission Updates'),
@@ -297,7 +312,9 @@ export function HomeView({
               },
               {
                 label: '02. Active Grants',
-                value: `${scholarships.length} Featured Scholarships`,
+                value: `${openLiveScholarships.length > 0 ? openLiveScholarships.length : scholarships.length} ${
+                  openLiveScholarships.length > 0 ? 'Open Scholarships' : 'Featured Scholarships'
+                }`,
                 page: 'scholarships' as const,
               },
               {
@@ -485,33 +502,72 @@ export function HomeView({
             </div>
 
             <div className="divide-y divide-slate-200 border-y border-slate-200 bg-white lg:col-span-7">
-              {scholarships.map((item) => (
-                <div key={item.id} className="p-5 transition-colors hover:bg-gold-50/50 sm:p-6">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'article', slug: item.articleSlug })}
-                    className="group block w-full text-left"
-                  >
-                    <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
-                      <span className="text-xs font-semibold text-gold-700">
-                        {item.level} · {item.region}
-                      </span>
-                      <span className="font-mono text-xs tabular-nums text-slate-600">{item.deadlineLabel}</span>
+              {openLiveScholarships.length > 0
+                ? openLiveScholarships.slice(0, 5).map((item) => {
+                    const timing = getScholarshipTiming(item);
+                    return (
+                      <div key={item.id} className="p-5 transition-colors hover:bg-gold-50/50 sm:p-6">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'scholarship', slug: item.slug })}
+                          className="group block w-full text-left"
+                        >
+                          <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
+                            <span className="text-xs font-semibold text-gold-700">
+                              {item.studyLevel} · {item.country} · {item.fundingType}
+                            </span>
+                            <span
+                              className={`font-mono text-xs tabular-nums ${
+                                timing.isClosingSoon ? 'font-bold text-amber-800' : 'text-slate-600'
+                              }`}
+                            >
+                              Closes {formatScholarshipDate(item.deadline)}
+                            </span>
+                          </div>
+                          <h3 className="mt-1.5 font-serif text-xl font-semibold text-navy-900 transition-colors group-hover:text-navy-700">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1.5 text-sm leading-relaxed text-slate-700 line-clamp-2">
+                            {item.shortDescription}
+                          </p>
+                          <p className="mt-2 text-xs text-slate-600">
+                            <span className="font-semibold text-slate-800">Sponsor:</span> {item.institution}
+                            <span className="mx-2 text-slate-400" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="font-semibold text-slate-800">Status:</span> {timing.shortLabel}
+                          </p>
+                        </button>
+                      </div>
+                    );
+                  })
+                : scholarships.map((item) => (
+                    <div key={item.id} className="p-5 transition-colors hover:bg-gold-50/50 sm:p-6">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate({ page: 'article', slug: item.articleSlug })}
+                        className="group block w-full text-left"
+                      >
+                        <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
+                          <span className="text-xs font-semibold text-gold-700">
+                            {item.level} · {item.region}
+                          </span>
+                          <span className="font-mono text-xs tabular-nums text-slate-600">{item.deadlineLabel}</span>
+                        </div>
+                        <h3 className="mt-1.5 font-serif text-xl font-semibold text-navy-900 transition-colors group-hover:text-navy-700">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{item.eligibilitySummary}</p>
+                        <p className="mt-2 text-xs text-slate-600">
+                          <span className="font-semibold text-slate-800">Provider:</span> {item.provider}
+                          <span className="mx-2 text-slate-400" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="font-semibold text-slate-800">Support:</span> {item.coverage}
+                        </p>
+                      </button>
                     </div>
-                    <h3 className="mt-1.5 font-serif text-xl font-semibold text-navy-900 transition-colors group-hover:text-navy-700">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{item.eligibilitySummary}</p>
-                    <p className="mt-2 text-xs text-slate-600">
-                      <span className="font-semibold text-slate-800">Provider:</span> {item.provider}
-                      <span className="mx-2 text-slate-400" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="font-semibold text-slate-800">Support:</span> {item.coverage}
-                    </p>
-                  </button>
-                </div>
-              ))}
+                  ))}
             </div>
           </div>
         </div>
