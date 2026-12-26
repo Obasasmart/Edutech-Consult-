@@ -31,12 +31,14 @@ import { INITIAL_ARTICLES } from '../../data/seedData';
 import {
   ArticleWritePayload,
   createArticle,
+  DEFAULT_FOUNDER_PROFILE,
   DEFAULT_SITE_SETTINGS,
   deleteAd,
   deleteAnnouncement,
   deleteArticle,
   deleteEnquiry,
   deleteNewsletterSubscriber,
+  getFounderProfile,
   getSiteSettings,
   listAdmissionRequests,
   listAllAdmissionUpdatesAdmin,
@@ -52,6 +54,7 @@ import {
   listPaymentRecords,
   saveAd,
   saveAnnouncement,
+  saveFounderProfile,
   saveSiteSettings,
   seedArticlesFromEditorialList,
   updateArticle,
@@ -62,6 +65,7 @@ import {
 import {
   AdmissionRequest,
   AdPlacement,
+  AdsenseApprovalStatus,
   Advertisement,
   ALL_ARTICLE_CATEGORIES,
   Announcement,
@@ -70,6 +74,7 @@ import {
   ArticleStatus,
   DirectoryInstitution,
   EnquiryStatus,
+  FounderProfile,
   InstitutionAdmissionUpdate,
   InstitutionCourse,
   NewsletterStatus,
@@ -81,7 +86,9 @@ import {
   SiteSettings,
   StudentEnquiry,
 } from '../../types/content';
-import { buildWhatsappLink, formatEditorialDate } from '../../utils/seo';
+import { buildAdsTxtContent, isValidAdsensePublisherId } from '../../utils/adsense';
+import { BRAND_LOGO_MARK, buildWhatsappLink, formatEditorialDate } from '../../utils/seo';
+import { AnimatedCounter } from '../MotionPrimitives';
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel';
 import { ArticleEditorModal } from './ArticleEditorModal';
 import { ExamResultsManagementPanel } from './ExamResultsManagementPanel';
@@ -104,7 +111,7 @@ type AdminSection =
   | { view: 'newsletter' }
   | { view: 'website' };
 
-type WebsiteTab = 'featured' | 'announcements' | 'ads' | 'contact';
+type WebsiteTab = 'featured' | 'announcements' | 'ads' | 'contact' | 'founder';
 
 interface AdminDashboardShellProps {
   onNavigate: (next: RouteState) => void;
@@ -112,7 +119,7 @@ interface AdminDashboardShellProps {
 }
 
 export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashboardShellProps) {
-  const { user, signOutAdmin } = useAuth();
+  const { user, isAdmin, signOutAdmin } = useAuth();
 
   const [section, setSection] = useState<AdminSection>({ view: 'overview' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -131,6 +138,9 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [founderForm, setFounderForm] = useState<FounderProfile>(DEFAULT_FOUNDER_PROFILE);
+  const [savingFounder, setSavingFounder] = useState(false);
+  const [founderUploading, setFounderUploading] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -201,6 +211,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
         anns,
         adList,
         siteCfg,
+        founderCfg,
       ] = await Promise.all([
         listAllArticlesAdmin(),
         listAllScholarshipsAdmin(),
@@ -215,6 +226,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
         listAllAnnouncementsAdmin(),
         listAllAdsAdmin(),
         getSiteSettings(),
+        getFounderProfile(),
       ]);
       setArticles(arts);
       setScholarships(schList);
@@ -229,6 +241,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
       setAnnouncements(anns);
       setAds(adList);
       setSettings(siteCfg);
+      setFounderForm(founderCfg);
       fetch('/api/newsletter/status')
         .then((r) => r.json())
         .then((d: { brevoConfigured?: boolean }) => setBrevoConfigured(Boolean(d.brevoConfigured)))
@@ -537,6 +550,43 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
     }
   };
 
+  const handleFounderPhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFounderUploading(true);
+    try {
+      const url = await uploadImageToStorage(file, 'founder');
+      setFounderForm((prev) => ({
+        ...prev,
+        photoUrl: url,
+        photoAlt: prev.photoAlt || `${prev.fullName}, ${prev.title}`,
+      }));
+      notify('success', 'Founder photograph uploaded. Click Save Founder Profile to publish.');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Founder image upload failed.');
+    } finally {
+      setFounderUploading(false);
+    }
+  };
+
+  const handleSaveFounder = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!founderForm.fullName.trim() || !founderForm.title.trim()) {
+      notify('error', 'Full name and title are required.');
+      return;
+    }
+    setSavingFounder(true);
+    try {
+      await saveFounderProfile(founderForm);
+      notify('success', 'Founder profile saved and updated on /founder.');
+      await onContentChanged();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Failed to save founder profile.');
+    } finally {
+      setSavingFounder(false);
+    }
+  };
+
   const toggleFeaturedId = (id: string) => {
     setSettings((prev) => {
       const exists = prev.featuredArticleIds.includes(id);
@@ -584,13 +634,20 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-navy-950 text-slate-200">
-      <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+      <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
         <button
           type="button"
           onClick={() => selectNav({ view: 'overview' })}
-          className="font-serif text-lg font-bold tracking-tight text-white"
+          className="flex items-center gap-2.5 text-left"
         >
-          Edutech Admin
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-white p-0.5">
+            <img
+              src={BRAND_LOGO_MARK}
+              alt="Edutech Consult"
+              className="h-full w-full object-contain"
+            />
+          </span>
+          <span className="font-serif text-base font-bold tracking-tight text-white">Edutech Admin</span>
         </button>
         <button
           type="button"
@@ -832,6 +889,11 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
     </div>
   );
 
+  // Defense-in-depth: never render admin workspace if caller is not a verified admin
+  if (!isAdmin) {
+    return null;
+  }
+
   return (
     <div className="flex min-h-screen bg-slate-50">
       {/* Desktop Sidebar */}
@@ -931,9 +993,11 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                   { label: 'Admission Requests', value: stats.admissionRequests },
                   { label: 'Student Enquiries', value: stats.enquiries },
                 ].map((card) => (
-                  <div key={card.label} className="border border-slate-200 bg-white p-5">
+                  <div key={card.label} className="edutech-card-hover border border-slate-200 bg-white p-5">
                     <p className="text-xs text-slate-600">{card.label}</p>
-                    <p className="mt-2 font-serif text-3xl font-bold tabular-nums text-navy-900">{card.value}</p>
+                    <p className="mt-2 font-serif text-3xl font-bold tabular-nums text-navy-900">
+                      <AnimatedCounter value={card.value} />
+                    </p>
                   </div>
                 ))}
               </div>
@@ -1396,6 +1460,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                     { id: 'announcements', label: 'Announcements' },
                     { id: 'ads', label: 'Advertisement Spaces' },
                     { id: 'contact', label: 'Contact & WhatsApp' },
+                    { id: 'founder', label: 'Founder Profile' },
                   ] as const
                 ).map((t) => (
                   <button
@@ -1554,9 +1619,146 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
               )}
 
               {websiteTab === 'ads' && (
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  <form onSubmit={handleAddAd} className="space-y-4 border border-slate-200 bg-white p-6 lg:col-span-5">
-                    <h2 className="font-serif text-xl font-bold text-navy-900">Add Sponsored Slot</h2>
+                <div className="space-y-6">
+                  {/* Google AdSense Settings (Honest, Verification-Ready, Consent-Gated) */}
+                  <form
+                    onSubmit={handleSaveSettings}
+                    className="space-y-5 border border-slate-200 bg-white p-6"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">
+                          Google AdSense Configuration
+                        </p>
+                        <h2 className="mt-1 font-serif text-xl font-bold text-navy-900">
+                          AdSense Verification &amp; Post-Approval Settings
+                        </h2>
+                        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600">
+                          Enter your Google AdSense Publisher ID (<span className="font-mono">ca-pub-XXXXXXXXXXXXXXXX</span>) to automatically inject the verification meta tag in <span className="font-mono">&lt;head&gt;</span> and serve <span className="font-mono">/ads.txt</span>. Auto Ads remain strictly disabled until you mark status as Approved and visitors grant advertising cookie consent. No fake ads are ever displayed.
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 border px-2.5 py-1 text-xs font-semibold ${
+                          settings.adsenseApprovalStatus === 'approved'
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                            : settings.adsenseApprovalStatus === 'pending_review'
+                              ? 'border-amber-300 bg-amber-50 text-amber-900'
+                              : 'border-slate-300 bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {settings.adsenseApprovalStatus === 'approved'
+                          ? 'Approved'
+                          : settings.adsenseApprovalStatus === 'pending_review'
+                            ? 'Pending Review'
+                            : 'Not Applied Yet'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="cfg-adsense-id"
+                          className="mb-1 block text-xs font-semibold text-slate-800"
+                        >
+                          AdSense Publisher ID
+                        </label>
+                        <input
+                          id="cfg-adsense-id"
+                          type="text"
+                          value={settings.adsensePublisherId || ''}
+                          onChange={(e) =>
+                            setSettings({ ...settings, adsensePublisherId: e.target.value.trim() })
+                          }
+                          placeholder="ca-pub-1234567890123456"
+                          className="h-10 w-full border border-slate-300 px-3 font-mono text-sm focus:border-navy-900 focus:outline-none"
+                        />
+                        {settings.adsensePublisherId &&
+                          !isValidAdsensePublisherId(settings.adsensePublisherId) && (
+                            <p className="mt-1 text-xs text-red-700">
+                              Format must match <span className="font-mono">ca-pub-</span> followed by 10–20 digits.
+                            </p>
+                          )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="cfg-adsense-status"
+                          className="mb-1 block text-xs font-semibold text-slate-800"
+                        >
+                          Approval Status
+                        </label>
+                        <select
+                          id="cfg-adsense-status"
+                          value={settings.adsenseApprovalStatus || 'not_applied'}
+                          onChange={(e) => {
+                            const nextStatus = e.target.value as AdsenseApprovalStatus;
+                            setSettings({
+                              ...settings,
+                              adsenseApprovalStatus: nextStatus,
+                              adsenseAutoAdsEnabled:
+                                nextStatus === 'approved' ? Boolean(settings.adsenseAutoAdsEnabled) : false,
+                            });
+                          }}
+                          className="h-10 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                        >
+                          <option value="not_applied">Not Applied Yet</option>
+                          <option value="pending_review">Pending Google Review</option>
+                          <option value="approved">Approved by Google</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
+                      <label className="flex cursor-pointer items-start gap-2.5">
+                        <input
+                          type="checkbox"
+                          disabled={
+                            settings.adsenseApprovalStatus !== 'approved' ||
+                            !isValidAdsensePublisherId(settings.adsensePublisherId)
+                          }
+                          checked={Boolean(settings.adsenseAutoAdsEnabled)}
+                          onChange={(e) =>
+                            setSettings({ ...settings, adsenseAutoAdsEnabled: e.target.checked })
+                          }
+                          className="mt-0.5 h-4 w-4 accent-navy-900 disabled:opacity-50"
+                        />
+                        <span>
+                          <strong className="text-navy-900">Enable Google AdSense Auto Ads Script</strong>{' '}
+                          (only available after approval with a valid Publisher ID; loads strictly after visitor cookie consent).
+                        </span>
+                      </label>
+                      <p className="text-[11px] leading-relaxed text-slate-600">
+                        <strong>Safe Placement Policy:</strong> Ads are never placed inside headers, mobile drawers, navigation menus, or next to download/apply/consultation buttons.
+                      </p>
+                      <div className="border-t border-slate-200 pt-3">
+                        <p className="font-semibold text-navy-900">
+                          Generated <span className="font-mono">/ads.txt</span> output:
+                        </p>
+                        <pre className="mt-1 overflow-x-auto border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-800">
+                          {buildAdsTxtContent(settings.adsensePublisherId).trim()}
+                        </pre>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={
+                        savingSettings ||
+                        (Boolean(settings.adsensePublisherId) &&
+                          !isValidAdsensePublisherId(settings.adsensePublisherId))
+                      }
+                      className="min-h-[42px] bg-navy-900 px-6 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
+                    >
+                      {savingSettings ? 'Saving...' : 'Save AdSense Settings'}
+                    </button>
+                  </form>
+
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                    <form onSubmit={handleAddAd} className="space-y-4 border border-slate-200 bg-white p-6 lg:col-span-5">
+                      <h2 className="font-serif text-xl font-bold text-navy-900">Add Direct Sponsored Slot</h2>
+                      <p className="text-xs text-slate-600">
+                        Optional direct sponsor banners (only render when real sponsor image/link is active; clearly labeled Sponsored).
+                      </p>
                     <input
                       required
                       maxLength={120}
@@ -1640,8 +1842,9 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                       </div>
                     ))}
                     {ads.length === 0 && (
-                      <p className="p-8 text-center text-sm text-slate-500">No advertisement spaces configured yet.</p>
+                      <p className="p-8 text-center text-sm text-slate-500">No direct sponsored placements configured yet.</p>
                     )}
+                  </div>
                   </div>
                 </div>
               )}
@@ -1739,6 +1942,221 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                     className="min-h-[42px] bg-navy-900 px-6 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
                   >
                     {savingSettings ? 'Saving...' : 'Save Website Settings'}
+                  </button>
+                </form>
+              )}
+
+              {websiteTab === 'founder' && (
+                <form
+                  onSubmit={handleSaveFounder}
+                  className="max-w-3xl space-y-5 border border-slate-200 bg-white p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                    <div>
+                      <h2 className="font-serif text-xl font-bold text-navy-900">Founder Profile Page</h2>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        Manage the public profile shown at <span className="font-mono">/founder</span> and the homepage
+                        teaser. Leave biography or photograph blank until you have verified details ready.
+                      </p>
+                    </div>
+                    <a
+                      href="/founder"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate({ page: 'founder' });
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1.5 border border-slate-300 px-3 py-1.5 text-xs font-semibold text-navy-900 hover:border-navy-900"
+                    >
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      View Public Page
+                    </a>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="fnd-name" className="mb-1 block text-xs font-semibold text-slate-800">
+                        Full Name *
+                      </label>
+                      <input
+                        id="fnd-name"
+                        required
+                        maxLength={120}
+                        value={founderForm.fullName}
+                        onChange={(e) => setFounderForm({ ...founderForm, fullName: e.target.value })}
+                        className="h-10 w-full border border-slate-300 px-3 text-sm focus:border-navy-900 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="fnd-title" className="mb-1 block text-xs font-semibold text-slate-800">
+                        Title / Role *
+                      </label>
+                      <input
+                        id="fnd-title"
+                        required
+                        maxLength={140}
+                        value={founderForm.title}
+                        onChange={(e) => setFounderForm({ ...founderForm, title: e.target.value })}
+                        className="h-10 w-full border border-slate-300 px-3 text-sm focus:border-navy-900 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 border border-slate-200 bg-slate-50 p-4">
+                    <p className="text-xs font-semibold text-slate-800">Founder Photograph (optional)</p>
+                    <div className="flex flex-wrap items-center gap-4">
+                      {founderForm.photoUrl ? (
+                        <img
+                          src={founderForm.photoUrl}
+                          alt={founderForm.photoAlt || founderForm.fullName}
+                          referrerPolicy="no-referrer"
+                          className="h-20 w-20 border border-slate-200 object-cover object-top"
+                        />
+                      ) : (
+                        <div className="flex h-20 w-20 items-center justify-center border border-dashed border-slate-300 bg-white text-[11px] text-slate-500">
+                          No photo
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-2 bg-navy-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-800">
+                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          {founderUploading ? 'Uploading...' : 'Upload Portrait'}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleFounderPhotoUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                        {founderForm.photoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setFounderForm({ ...founderForm, photoUrl: '' })}
+                            className="border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          >
+                            Remove Photo
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <input
+                      type="url"
+                      placeholder="Or paste an image URL (https://...)"
+                      value={founderForm.photoUrl}
+                      onChange={(e) => setFounderForm({ ...founderForm, photoUrl: e.target.value })}
+                      className="mt-2 h-10 w-full border border-slate-300 bg-white px-3 text-xs focus:border-navy-900 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={180}
+                      placeholder="Image alt text (e.g., Obasa Toheeb O., Founder and Director of Edutech Consult)"
+                      value={founderForm.photoAlt || ''}
+                      onChange={(e) => setFounderForm({ ...founderForm, photoAlt: e.target.value })}
+                      className="h-10 w-full border border-slate-300 bg-white px-3 text-xs focus:border-navy-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="fnd-bio" className="mb-1 block text-xs font-semibold text-slate-800">
+                      Biography (blank paragraphs separate blocks)
+                    </label>
+                    <textarea
+                      id="fnd-bio"
+                      rows={5}
+                      maxLength={5000}
+                      placeholder="Add verified biography details when ready. Leave blank to display an honest awaiting-publication notice."
+                      value={founderForm.biography}
+                      onChange={(e) => setFounderForm({ ...founderForm, biography: e.target.value })}
+                      className="w-full border border-slate-300 p-3 text-sm focus:border-navy-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="fnd-mission" className="mb-1 block text-xs font-semibold text-slate-800">
+                        Mission Statement
+                      </label>
+                      <textarea
+                        id="fnd-mission"
+                        rows={3}
+                        maxLength={1000}
+                        value={founderForm.mission}
+                        onChange={(e) => setFounderForm({ ...founderForm, mission: e.target.value })}
+                        className="w-full border border-slate-300 p-3 text-sm focus:border-navy-900 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="fnd-vision" className="mb-1 block text-xs font-semibold text-slate-800">
+                        Vision Statement
+                      </label>
+                      <textarea
+                        id="fnd-vision"
+                        rows={3}
+                        maxLength={1000}
+                        value={founderForm.vision}
+                        onChange={(e) => setFounderForm({ ...founderForm, vision: e.target.value })}
+                        className="w-full border border-slate-300 p-3 text-sm focus:border-navy-900 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 border border-slate-200 bg-slate-50 p-4">
+                    <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-navy-900">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(founderForm.showPublicContact)}
+                        onChange={(e) =>
+                          setFounderForm({ ...founderForm, showPublicContact: e.target.checked })
+                        }
+                        className="h-4 w-4 accent-navy-900"
+                      />
+                      Display optional public contact &amp; social links on /founder
+                    </label>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <input
+                        type="email"
+                        placeholder="Public email (optional)"
+                        value={founderForm.publicEmail || ''}
+                        onChange={(e) => setFounderForm({ ...founderForm, publicEmail: e.target.value })}
+                        className="h-10 w-full border border-slate-300 bg-white px-3 text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Public phone (optional)"
+                        value={founderForm.publicPhone || ''}
+                        onChange={(e) => setFounderForm({ ...founderForm, publicPhone: e.target.value })}
+                        className="h-10 w-full border border-slate-300 bg-white px-3 text-xs"
+                      />
+                      <input
+                        type="url"
+                        placeholder="LinkedIn URL (optional)"
+                        value={founderForm.linkedinUrl || ''}
+                        onChange={(e) => setFounderForm({ ...founderForm, linkedinUrl: e.target.value })}
+                        className="h-10 w-full border border-slate-300 bg-white px-3 text-xs"
+                      />
+                      <input
+                        type="url"
+                        placeholder="X / Twitter URL (optional)"
+                        value={founderForm.twitterUrl || ''}
+                        onChange={(e) => setFounderForm({ ...founderForm, twitterUrl: e.target.value })}
+                        className="h-10 w-full border border-slate-300 bg-white px-3 text-xs"
+                      />
+                      <input
+                        type="url"
+                        placeholder="Personal website URL (optional)"
+                        value={founderForm.websiteUrl || ''}
+                        onChange={(e) => setFounderForm({ ...founderForm, websiteUrl: e.target.value })}
+                        className="h-10 w-full border border-slate-300 bg-white px-3 text-xs sm:col-span-2"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingFounder || founderUploading}
+                    className="min-h-[42px] bg-brand-green px-6 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
+                  >
+                    {savingFounder ? 'Saving...' : 'Save Founder Profile'}
                   </button>
                 </form>
               )}

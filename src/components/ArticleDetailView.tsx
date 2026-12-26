@@ -289,10 +289,10 @@ export function ArticleDetailView({
               </div>
             )}
 
-            {article.officialReference && (
+            {article.officialReference ? (
               <div className="mt-8 border border-slate-200 bg-slate-50 p-5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                  Official Verification Link
+                  Official Source Reference
                 </p>
                 <a
                   href={article.officialReference.url}
@@ -305,6 +305,19 @@ export function ArticleDetailView({
                 </a>
                 <p className="mt-1.5 text-xs text-slate-600">
                   Always confirm current deadlines, fees, and policy updates directly on the official portal above.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-8 border border-slate-200 bg-slate-50 p-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Editorial &amp; Verification Notice
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Published by <strong>{article.author}</strong>
+                  {article.authorRole ? ` (${article.authorRole})` : ''} for general educational guidance. Always
+                  confirm current admission requirements, fees, and deadlines directly on your target institution’s
+                  official portal (<span className="font-mono">.edu.ng</span>) or examination council website (
+                  <span className="font-mono">.gov.ng</span>).
                 </p>
               </div>
             )}

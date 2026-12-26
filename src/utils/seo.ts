@@ -331,3 +331,12 @@ export function buildWhatsappLink(phone: string, message: string): string {
 export const WHATSAPP_DISPLAY_NUMBER = '+234 800 123 4567';
 export const WHATSAPP_LINK = (message: string) =>
   `https://wa.me/2348001234567?text=${encodeURIComponent(message)}`;
+
+export const WHATSAPP_CHANNEL_URL =
+  'https://whatsapp.com/channel/0029VbBp3Mc8PgsPjlgash45';
+
+export const BRAND_TAGLINE = 'Empowering Students. Connecting Opportunities.';
+export const BRAND_LOGO_FULL = '/assets/aistudio/Edutech_Consult_Education_Logo_75163bd5.png';
+export const BRAND_LOGO_MARK = '/edutech-logo-mark.png';
+export const BRAND_LOGO_OG = '/edutech-logo-og.jpg';
+

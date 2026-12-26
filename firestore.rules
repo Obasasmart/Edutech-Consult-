@@ -185,7 +185,8 @@ service cloud.firestore {
       return data.keys().hasAll(['siteName', 'contactEmail', 'whatsappNumber', 'featuredArticleIds', 'updatedAt']) &&
         data.keys().hasOnly([
           'siteName', 'contactEmail', 'whatsappNumber', 'whatsappDefaultMessage',
-          'officeHours', 'officeLocations', 'featuredArticleIds', 'newsletterHeadline', 'updatedAt'
+          'officeHours', 'officeLocations', 'featuredArticleIds', 'newsletterHeadline',
+          'adsensePublisherId', 'adsenseApprovalStatus', 'adsenseAutoAdsEnabled', 'updatedAt'
         ]) &&
         data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 100 &&
         data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160 &&
@@ -196,6 +197,9 @@ service cloud.firestore {
         data.featuredArticleIds is list && data.featuredArticleIds.size() <= 6 &&
         (data.featuredArticleIds.size() == 0 || (data.featuredArticleIds[0] is string && data.featuredArticleIds[0].size() <= 128)) &&
         isValidOptionalString(data, 'newsletterHeadline', 160) &&
+        (!( 'adsensePublisherId' in data ) || (data.adsensePublisherId is string && (data.adsensePublisherId == '' || data.adsensePublisherId.matches('^ca-pub-[0-9]{10,20}$')))) &&
+        (!( 'adsenseApprovalStatus' in data ) || data.adsenseApprovalStatus in ['not_applied', 'pending_review', 'approved']) &&
+        (!( 'adsenseAutoAdsEnabled' in data ) || data.adsenseAutoAdsEnabled is bool) &&
         data.updatedAt is timestamp;
     }
 
@@ -491,7 +495,8 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'siteName', 'contactEmail', 'whatsappNumber', 'whatsappDefaultMessage',
-          'officeHours', 'officeLocations', 'featuredArticleIds', 'newsletterHeadline', 'updatedAt'
+          'officeHours', 'officeLocations', 'featuredArticleIds', 'newsletterHeadline',
+          'adsensePublisherId', 'adsenseApprovalStatus', 'adsenseAutoAdsEnabled', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(docId);
     }
@@ -812,6 +817,51 @@ service cloud.firestore {
           'verified', 'expired', 'status', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(updateId);
+    }
+
+    function isValidFounderProfile(data) {
+      return data.keys().hasAll([
+          'fullName', 'title', 'biography', 'mission', 'vision', 'showPublicContact', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'title', 'photoUrl', 'photoAlt', 'biography', 'mission', 'vision',
+          'showPublicContact', 'publicEmail', 'publicPhone', 'linkedinUrl', 'twitterUrl',
+          'websiteUrl', 'updatedAt'
+        ]) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        (!( 'photoUrl' in data ) || isValidSafeUrl(data.photoUrl, 1000)) &&
+        isValidOptionalString(data, 'photoAlt', 200) &&
+        data.biography is string && data.biography.size() <= 8000 &&
+        data.mission is string && data.mission.size() <= 1000 &&
+        data.vision is string && data.vision.size() <= 1000 &&
+        data.showPublicContact is bool &&
+        isValidOptionalString(data, 'publicEmail', 160) &&
+        isValidOptionalString(data, 'publicPhone', 40) &&
+        (!( 'linkedinUrl' in data ) || isValidSafeUrl(data.linkedinUrl, 500)) &&
+        (!( 'twitterUrl' in data ) || isValidSafeUrl(data.twitterUrl, 500)) &&
+        (!( 'websiteUrl' in data ) || isValidSafeUrl(data.websiteUrl, 500)) &&
+        data.updatedAt is timestamp;
+    }
+
+    // 15. Founder Profile (Public read on main only; strictly admin-only list & write)
+    match /founder_profile/{docId} {
+      allow get: if isValidId(docId) && (docId == 'main' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(docId) &&
+        isValidFounderProfile(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidFounderProfile(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'title', 'photoUrl', 'photoAlt', 'biography', 'mission', 'vision',
+          'showPublicContact', 'publicEmail', 'publicPhone', 'linkedinUrl', 'twitterUrl',
+          'websiteUrl', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
     }
   }
 }

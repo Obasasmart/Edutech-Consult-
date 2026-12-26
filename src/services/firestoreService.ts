@@ -36,6 +36,7 @@ import {
   ExamAnnouncementType,
   ExamBoardOption,
   ExamVerificationStatus,
+  FounderProfile,
   InstitutionAdmissionUpdate,
   InstitutionCourse,
   NewsletterSource,
@@ -103,6 +104,25 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   officeLocations: 'Victoria Island, Lagos · Wuse II, Abuja',
   featuredArticleIds: [],
   newsletterHeadline: 'Receive Nigerian admission & scholarship alerts',
+  adsensePublisherId: '',
+  adsenseApprovalStatus: 'not_applied',
+  adsenseAutoAdsEnabled: false,
+};
+
+export const DEFAULT_FOUNDER_PROFILE: FounderProfile = {
+  fullName: 'Obasa Toheeb O.',
+  title: 'Founder and Director, Edutech Consult',
+  photoUrl: '',
+  photoAlt: 'Obasa Toheeb O., Founder and Director of Edutech Consult',
+  biography: '',
+  mission: 'Helping students access reliable educational information and opportunities.',
+  vision: 'Making educational guidance and opportunities more accessible to students.',
+  showPublicContact: false,
+  publicEmail: '',
+  publicPhone: '',
+  linkedinUrl: '',
+  twitterUrl: '',
+  websiteUrl: '',
 };
 
 function sanitizeSlug(raw: string): string {
@@ -397,6 +417,13 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       newsletterHeadline: String(
         data.newsletterHeadline || DEFAULT_SITE_SETTINGS.newsletterHeadline
       ),
+      adsensePublisherId:
+        typeof data.adsensePublisherId === 'string' ? data.adsensePublisherId.trim() : '',
+      adsenseApprovalStatus:
+        data.adsenseApprovalStatus === 'pending_review' || data.adsenseApprovalStatus === 'approved'
+          ? data.adsenseApprovalStatus
+          : 'not_applied',
+      adsenseAutoAdsEnabled: Boolean(data.adsenseAutoAdsEnabled),
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, path);
@@ -662,6 +689,78 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       officeLocations: (settings.officeLocations || '').trim().slice(0, 240),
       featuredArticleIds: settings.featuredArticleIds.slice(0, 6),
       newsletterHeadline: (settings.newsletterHeadline || '').trim().slice(0, 160),
+      adsensePublisherId: /^ca-pub-\d{10,20}$/.test((settings.adsensePublisherId || '').trim())
+        ? (settings.adsensePublisherId || '').trim()
+        : '',
+      adsenseApprovalStatus:
+        settings.adsenseApprovalStatus === 'pending_review' ||
+        settings.adsenseApprovalStatus === 'approved'
+          ? settings.adsenseApprovalStatus
+          : 'not_applied',
+      adsenseAutoAdsEnabled:
+        settings.adsenseApprovalStatus === 'approved' && Boolean(settings.adsenseAutoAdsEnabled),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function getFounderProfile(): Promise<FounderProfile> {
+  const path = 'founder_profile/main';
+  try {
+    const snap = await getDoc(doc(db, 'founder_profile', 'main'));
+    if (!snap.exists()) return DEFAULT_FOUNDER_PROFILE;
+    const data = snap.data();
+    const updatedAtIso =
+      data.updatedAt instanceof Timestamp ? data.updatedAt.toDate().toISOString() : undefined;
+    return {
+      fullName: String(data.fullName || DEFAULT_FOUNDER_PROFILE.fullName),
+      title: String(data.title || DEFAULT_FOUNDER_PROFILE.title),
+      photoUrl: typeof data.photoUrl === 'string' ? data.photoUrl : '',
+      photoAlt:
+        typeof data.photoAlt === 'string' && data.photoAlt.trim()
+          ? data.photoAlt.trim()
+          : `${String(data.fullName || DEFAULT_FOUNDER_PROFILE.fullName)}, ${String(data.title || DEFAULT_FOUNDER_PROFILE.title)}`,
+      biography: typeof data.biography === 'string' ? data.biography : '',
+      mission:
+        typeof data.mission === 'string' && data.mission.trim()
+          ? data.mission
+          : DEFAULT_FOUNDER_PROFILE.mission,
+      vision:
+        typeof data.vision === 'string' && data.vision.trim()
+          ? data.vision
+          : DEFAULT_FOUNDER_PROFILE.vision,
+      showPublicContact: Boolean(data.showPublicContact),
+      publicEmail: typeof data.publicEmail === 'string' ? data.publicEmail : '',
+      publicPhone: typeof data.publicPhone === 'string' ? data.publicPhone : '',
+      linkedinUrl: typeof data.linkedinUrl === 'string' ? data.linkedinUrl : '',
+      twitterUrl: typeof data.twitterUrl === 'string' ? data.twitterUrl : '',
+      websiteUrl: typeof data.websiteUrl === 'string' ? data.websiteUrl : '',
+      updatedAtIso,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function saveFounderProfile(profile: FounderProfile): Promise<void> {
+  const path = 'founder_profile/main';
+  try {
+    await setDoc(doc(db, 'founder_profile', 'main'), {
+      fullName: (profile.fullName || DEFAULT_FOUNDER_PROFILE.fullName).trim().slice(0, 120),
+      title: (profile.title || DEFAULT_FOUNDER_PROFILE.title).trim().slice(0, 140),
+      photoUrl: toSafeUrl(profile.photoUrl),
+      photoAlt: (profile.photoAlt || '').trim().slice(0, 200),
+      biography: (profile.biography || '').trim().slice(0, 8000),
+      mission: (profile.mission || '').trim().slice(0, 1000),
+      vision: (profile.vision || '').trim().slice(0, 1000),
+      showPublicContact: Boolean(profile.showPublicContact),
+      publicEmail: (profile.publicEmail || '').trim().slice(0, 160),
+      publicPhone: (profile.publicPhone || '').trim().slice(0, 40),
+      linkedinUrl: toSafeUrl(profile.linkedinUrl).slice(0, 500),
+      twitterUrl: toSafeUrl(profile.twitterUrl).slice(0, 500),
+      websiteUrl: toSafeUrl(profile.websiteUrl).slice(0, 500),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -672,7 +771,7 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
 /* ---------- Firebase Storage Image Upload ---------- */
 export async function uploadImageToStorage(
   file: File,
-  folder: 'articles' | 'ads' | 'scholarships' | 'institutions',
+  folder: 'articles' | 'ads' | 'scholarships' | 'institutions' | 'founder',
   onProgress?: (percent: number) => void
 ): Promise<string> {
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];

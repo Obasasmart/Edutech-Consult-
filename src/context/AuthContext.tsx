@@ -24,31 +24,53 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 function mapAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err && typeof (err as { code: unknown }).code === 'string'
+      ? (err as { code: string }).code
+      : '';
   const message = err instanceof Error ? err.message : String(err);
-  if (message.includes('auth/invalid-credential') || message.includes('auth/wrong-password')) {
-    return 'Invalid email or password. Please verify your credentials and try again.';
+  const combined = `${code} ${message}`;
+
+  if (combined.includes('auth/invalid-credential') || combined.includes('auth/wrong-password')) {
+    return 'Invalid email or password. If you usually sign in with Google, use the "Continue with Google" button above.';
   }
-  if (message.includes('auth/user-not-found')) {
-    return 'No admin account matches that email address.';
+  if (combined.includes('auth/user-not-found')) {
+    return 'No password-based admin account matches that email address. Try "Continue with Google" instead.';
   }
-  if (message.includes('auth/too-many-requests')) {
+  if (combined.includes('auth/too-many-requests')) {
     return 'Too many failed attempts. Please wait a few minutes and try again.';
   }
-  if (message.includes('auth/operation-not-allowed')) {
-    return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication → Sign-in method → Email/Password). You can use Google Sign-In in the meantime.';
+  if (combined.includes('auth/operation-not-allowed')) {
+    return 'Email/Password sign-in is not enabled in Firebase Authentication. Click "Continue with Google" to sign in as admin.';
   }
-  if (message.includes('auth/popup-closed-by-user')) {
-    return 'Sign-in popup was closed before completing authentication.';
+  if (combined.includes('auth/popup-blocked')) {
+    return 'Your browser blocked the Google sign-in popup. Allow popups for this site and click "Continue with Google" again.';
   }
-  if (message.includes('auth/network-request-failed')) {
-    return 'Network error while connecting to Firebase Authentication.';
+  if (combined.includes('auth/popup-closed-by-user')) {
+    return 'Sign-in popup was closed before completing authentication. Please try again.';
   }
-  return 'Authentication failed. Please check your credentials and try again.';
+  if (combined.includes('auth/cancelled-popup-request')) {
+    return 'A sign-in popup was already open or cancelled. Please wait a moment and click "Continue with Google" again.';
+  }
+  if (combined.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `This domain (${host}) is not yet authorized in Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (combined.includes('auth/web-storage-unsupported')) {
+    return 'Browser storage is blocked or disabled. Enable cookies/storage or open this page directly in a new browser tab.';
+  }
+  if (combined.includes('auth/network-request-failed')) {
+    return 'Network error while connecting to Firebase Authentication. Check your internet connection and try again.';
+  }
+  if (code) {
+    return `Authentication failed (${code}). Please try "Continue with Google" or open /admin in a new browser tab.`;
+  }
+  return 'Authentication failed. Please try "Continue with Google" again.';
 }
 
 async function verifyAdminStatus(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
-  if (user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
+  if (user.email?.trim().toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
     return true;
   }
   try {

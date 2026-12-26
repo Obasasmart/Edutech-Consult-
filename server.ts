@@ -23,7 +23,7 @@ const rawConfig = JSON.parse(
 
 const PROJECT_ID = rawConfig.projectId;
 const DATABASE_ID = rawConfig.firestoreDatabaseId || '(default)';
-const DEFAULT_OG_IMAGE = '/src/assets/images/hero_campus_students_1798180179741.jpg';
+const DEFAULT_OG_IMAGE = '/og-default.jpg';
 
 const CATEGORY_SEO: Record<string, { label: string; description: string }> = {
   'admission-updates': {
@@ -157,9 +157,29 @@ const STATIC_ROUTE_SEO: Record<string, { title: string; description: string; noi
     description:
       'Learn about Edutech Consult’s editorial standards and commitment to transparent Nigerian education support.',
   },
+  '/founder': {
+    title: 'Meet the Founder – Obasa Toheeb O. | Edutech Consult',
+    description:
+      'The person behind Edutech Consult. Learn about our leadership, mission, and vision for accessible Nigerian education guidance.',
+  },
   '/contact': {
     title: 'Contact Us | Edutech Consult',
     description: 'Reach the Edutech Consult advisory desks in Lagos and Abuja or message us directly on WhatsApp.',
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy | Edutech Consult',
+    description:
+      'Privacy policy covering enquiry data, Brevo newsletters, Paystack payments, cookies, Google AdSense disclosures, and NDPA rights.',
+  },
+  '/terms': {
+    title: 'Terms and Conditions | Edutech Consult',
+    description:
+      'Terms and conditions for using Edutech Consult educational guides, external links, and optional advisory services.',
+  },
+  '/disclaimer': {
+    title: 'Disclaimer | Edutech Consult',
+    description:
+      'Editorial independence, official source verification, outcome disclaimer, and advertising disclosures for Edutech Consult.',
   },
   '/search': {
     title: 'Search Archive | Edutech Consult',
@@ -172,6 +192,11 @@ const STATIC_ROUTE_SEO: Record<string, { title: string; description: string; noi
   '/admin': {
     title: 'Admin Dashboard | Edutech Consult',
     description: 'Protected administrator console for Edutech Consult.',
+    noindex: true,
+  },
+  '/admin/login': {
+    title: 'Admin Login | Edutech Consult',
+    description: 'Protected administrator sign-in for Edutech Consult.',
     noindex: true,
   },
 };
@@ -236,7 +261,9 @@ const institutionCache = new Map<string, CacheEntry<PublishedInstitutionMeta | n
 let sitemapCache: CacheEntry<Array<{ slug: string; publishedAt: string }>> | null = null;
 let scholarshipSitemapCache: CacheEntry<Array<{ slug: string; updatedAt: string }>> | null = null;
 let institutionSitemapCache: CacheEntry<Array<{ slug: string; updatedAt: string }>> | null = null;
+let adsenseIdCache: CacheEntry<string> | null = null;
 const CACHE_TTL_MS = 60 * 1000;
+const ADSENSE_PUB_RE = /^ca-pub-\d{10,20}$/;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9-]{2,160}$/;
@@ -695,6 +722,7 @@ function injectHeadMetadata(
     noindex?: boolean;
     publishedTime?: string;
     articleSection?: string;
+    adsensePublisherId?: string;
     jsonLd?: unknown;
   }
 ): string {
@@ -702,11 +730,16 @@ function injectHeadMetadata(
   const cleanDesc = escapeHtml(meta.description);
   const cleanUrl = escapeHtml(meta.canonicalUrl);
   const cleanImg = escapeHtml(meta.ogImage);
+  const cleanAdsense =
+    meta.adsensePublisherId && ADSENSE_PUB_RE.test(meta.adsensePublisherId)
+      ? escapeHtml(meta.adsensePublisherId)
+      : '';
 
   // Replace existing default title & social meta tags cleanly
   let out = html
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${cleanTitle}</title>`)
     .replace(/<meta\s+name="description"[^>]*>/gi, '')
+    .replace(/<meta\s+name="google-adsense-account"[^>]*>/gi, '')
     .replace(/<meta\s+property="og:type"[^>]*>/gi, '')
     .replace(/<meta\s+property="og:title"[^>]*>/gi, '')
     .replace(/<meta\s+property="og:description"[^>]*>/gi, '')
@@ -719,6 +752,7 @@ function injectHeadMetadata(
 
   const injectedLines = [
     `<meta name="description" content="${cleanDesc}" />`,
+    cleanAdsense ? `<meta name="google-adsense-account" content="${cleanAdsense}" />` : '',
     `<link rel="canonical" href="${cleanUrl}" />`,
     meta.noindex ? `<meta name="robots" content="noindex, nofollow" />` : '',
     `<meta property="og:type" content="${meta.ogType}" />`,
@@ -740,6 +774,35 @@ function injectHeadMetadata(
 
   out = out.replace('</head>', `    ${injectedLines}\n  </head>`);
   return out;
+}
+
+async function fetchAdsensePublisherId(): Promise<string> {
+  if (adsenseIdCache && adsenseIdCache.expiresAt > Date.now()) {
+    return adsenseIdCache.value;
+  }
+  const envFallback = (process.env.ADSENSE_PUBLISHER_ID || '').trim();
+  try {
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(PROJECT_ID)}/databases/${encodeURIComponent(DATABASE_ID)}/documents/site_settings/main`;
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(4000) });
+    if (!response.ok) {
+      const val = ADSENSE_PUB_RE.test(envFallback) ? envFallback : '';
+      adsenseIdCache = { value: val, expiresAt: Date.now() + 20_000 };
+      return val;
+    }
+    const doc = (await response.json()) as { fields?: Record<string, unknown> };
+    const stored = doc.fields ? readFirestoreString(doc.fields, 'adsensePublisherId').trim() : '';
+    const effective = ADSENSE_PUB_RE.test(stored)
+      ? stored
+      : ADSENSE_PUB_RE.test(envFallback)
+        ? envFallback
+        : '';
+    adsenseIdCache = { value: effective, expiresAt: Date.now() + CACHE_TTL_MS };
+    return effective;
+  } catch {
+    const val = ADSENSE_PUB_RE.test(envFallback) ? envFallback : '';
+    adsenseIdCache = { value: val, expiresAt: Date.now() + 15_000 };
+    return val;
+  }
 }
 
 // Simple in-memory sliding-window rate limiter for public newsletter routes
@@ -2169,10 +2232,22 @@ async function createServer() {
     const baseUrl = getBaseUrl(req);
     res
       .type('text/plain')
-      .send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${baseUrl}/sitemap.xml\n`);
+      .send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /unsubscribe\nSitemap: ${baseUrl}/sitemap.xml\n`);
   });
 
-  // Dynamic XML sitemap (public pages, 10 categories, published articles, scholarships, and institutions)
+  // Dynamic ads.txt (serves authorized seller record only after valid AdSense Publisher ID is saved)
+  app.get('/ads.txt', async (_req: Request, res: Response) => {
+    const pubId = await fetchAdsensePublisherId();
+    if (!pubId) {
+      res
+        .type('text/plain')
+        .send('# Google AdSense is not yet configured. Add a valid ca-pub-XXXXXXXXXXXXXXXX Publisher ID in Admin > Website Management > Advertisement Spaces after approval.\n');
+      return;
+    }
+    res.type('text/plain').send(`google.com, ${pubId.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
+  });
+
+  // Dynamic XML sitemap (public pages, legal pages, categories, exams, published articles, scholarships, and institutions)
   app.get('/sitemap.xml', async (req: Request, res: Response) => {
     const baseUrl = getBaseUrl(req);
     const [articles, scholarships, institutions] = await Promise.all([
@@ -2189,7 +2264,11 @@ async function createServer() {
       { loc: `${baseUrl}/resources` },
       { loc: `${baseUrl}/consultation` },
       { loc: `${baseUrl}/about` },
+      { loc: `${baseUrl}/founder` },
       { loc: `${baseUrl}/contact` },
+      { loc: `${baseUrl}/privacy-policy` },
+      { loc: `${baseUrl}/terms` },
+      { loc: `${baseUrl}/disclaimer` },
       ...Object.keys(EXAM_SEO).map((slug) => ({ loc: `${baseUrl}/results/${slug}` })),
       ...Object.keys(CATEGORY_SEO).map((slug) => ({ loc: `${baseUrl}/category/${slug}` })),
       ...articles.map((a) => ({
@@ -2252,6 +2331,7 @@ async function createServer() {
       }
 
       const baseUrl = getBaseUrl(req);
+      const adsensePublisherId = await fetchAdsensePublisherId();
       const articleMatch = urlPath.match(/^\/article\/([^/]+)\/?$/);
       const scholarshipMatch = urlPath.match(/^\/scholarship\/([^/]+)\/?$/);
       const institutionMatch = urlPath.match(/^\/institution\/([^/]+)\/?$/);
@@ -2484,6 +2564,13 @@ async function createServer() {
           ogImage: `${baseUrl}${DEFAULT_OG_IMAGE}`,
           noindex: routeMeta.noindex,
         });
+      }
+
+      if (adsensePublisherId && !html.includes('name="google-adsense-account"')) {
+        html = html.replace(
+          '</head>',
+          `    <meta name="google-adsense-account" content="${escapeHtml(adsensePublisherId)}" />\n  </head>`
+        );
       }
 
       res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);

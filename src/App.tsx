@@ -8,12 +8,16 @@ import { AdminDashboardShell } from './components/admin/AdminDashboardShell';
 import { AdminLoginView } from './components/admin/AdminLoginView';
 import { ArticleDetailView } from './components/ArticleDetailView';
 import { ConsultationView } from './components/ConsultationView';
+import { CookieConsentBanner, CookieConsentState, readCookieConsent } from './components/CookieConsentBanner';
 import { ExamDetailView } from './components/ExamDetailView';
 import { Footer } from './components/Footer';
+import { FounderProfileView } from './components/FounderProfileView';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { InstitutionDetailView } from './components/InstitutionDetailView';
 import { InstitutionDirectoryView } from './components/InstitutionDirectoryView';
+import { DisclaimerView, PrivacyPolicyView, TermsView } from './components/LegalPagesView';
+import { BrandSpinner } from './components/MotionPrimitives';
 import { ResultsCentreView } from './components/ResultsCentreView';
 import { ScholarshipDetailView } from './components/ScholarshipDetailView';
 import { ScholarshipsDirectoryView } from './components/ScholarshipsDirectoryView';
@@ -30,8 +34,10 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { getExamBySlug } from './data/examDirectory';
 import { EXAM_GUIDES, INSTITUTIONS, SCHOLARSHIPS, STUDY_RESOURCES } from './data/seedData';
 import {
+  DEFAULT_FOUNDER_PROFILE,
   DEFAULT_SITE_SETTINGS,
   getArticleBySlugAdmin,
+  getFounderProfile,
   getInstitutionBySlugAdmin,
   getScholarshipBySlugAdmin,
   getSiteSettings,
@@ -48,6 +54,7 @@ import {
   Announcement,
   Article,
   DirectoryInstitution,
+  FounderProfile,
   getCategoryBySlug,
   InstitutionAdmissionUpdate,
   InstitutionCourse,
@@ -55,6 +62,7 @@ import {
   Scholarship,
   SiteSettings,
 } from './types/content';
+import { syncAdsenseHeadAndScript } from './utils/adsense';
 import { getScholarshipTiming } from './utils/scholarshipStatus';
 import { updatePageSeo } from './utils/seo';
 
@@ -67,7 +75,11 @@ const KNOWN_PAGES: RouteState['page'][] = [
   'resources',
   'consultation',
   'about',
+  'founder',
   'contact',
+  'privacy-policy',
+  'terms',
+  'disclaimer',
   'unsubscribe',
   'admin',
 ];
@@ -95,6 +107,9 @@ function parseSegments(rawPath: string, queryPart: string): RouteState {
   if (head === 'search') {
     const params = new URLSearchParams(queryPart || '');
     return { page: 'search', query: params.get('q') || '' };
+  }
+  if (head === 'admin' && (!segments[1] || segments[1] === 'login')) {
+    return { page: 'admin' };
   }
   if (KNOWN_PAGES.includes(head as RouteState['page'])) {
     return { page: head as RouteState['page'] };
@@ -154,21 +169,30 @@ function AppRouter() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [founderProfile, setFounderProfile] = useState<FounderProfile>(DEFAULT_FOUNDER_PROFILE);
+  const [cookieConsent, setCookieConsent] = useState<CookieConsentState | null>(() => readCookieConsent());
+  const [cookieModalOpen, setCookieModalOpen] = useState(false);
   const [articlesReady, setArticlesReady] = useState(false);
   const [scholarshipsReady, setScholarshipsReady] = useState(false);
   const [institutionsReady, setInstitutionsReady] = useState(false);
   const [configReady, setConfigReady] = useState(false);
 
+  useEffect(() => {
+    syncAdsenseHeadAndScript(siteSettings, Boolean(cookieConsent?.advertising));
+  }, [siteSettings, cookieConsent]);
+
   const loadPublicConfig = useCallback(async () => {
     try {
-      const [anns, adList, cfg] = await Promise.all([
+      const [anns, adList, cfg, fnd] = await Promise.all([
         listActiveAnnouncements(),
         listActiveAds(),
         getSiteSettings(),
+        getFounderProfile(),
       ]);
       setAnnouncements(anns);
       setAds(adList);
       setSiteSettings(cfg);
+      setFounderProfile(fnd);
     } catch {
       // Keep public site readable if auxiliary config is temporarily unreachable
     } finally {
@@ -525,9 +549,28 @@ function AppRouter() {
         title: 'About Us',
         description: 'Learn about Edutech Consult’s editorial standards and commitment to transparent Nigerian education support.',
       },
+      founder: {
+        title: 'Meet the Founder – Obasa Toheeb O.',
+        description: 'The person behind Edutech Consult. Learn about our leadership, mission, and vision for accessible student guidance.',
+      },
       contact: {
         title: 'Contact Us',
         description: 'Reach the Edutech Consult advisory desks in Lagos and Abuja or message us directly on WhatsApp.',
+      },
+      'privacy-policy': {
+        title: 'Privacy Policy',
+        description:
+          'Learn how Edutech Consult collects, uses, and protects your data, plus cookie and Google AdSense advertising disclosures.',
+      },
+      terms: {
+        title: 'Terms and Conditions',
+        description:
+          'Terms and conditions governing use of Edutech Consult educational guides, external links, and optional advisory services.',
+      },
+      disclaimer: {
+        title: 'Disclaimer',
+        description:
+          'Independence, official source verification, outcome disclaimer, and advertising disclosures for Edutech Consult.',
       },
       search: {
         title: route.query ? `Search: ${route.query}` : 'Search Archive',
@@ -562,7 +605,7 @@ function AppRouter() {
     if (!authReady || adminCheckLoading) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-navy-50">
-          <p className="font-serif text-lg text-navy-900">Verifying administrator session...</p>
+          <BrandSpinner label="Verifying administrator session..." />
         </div>
       );
     }
@@ -606,9 +649,11 @@ function AppRouter() {
       <main id="main-content" className="flex-1">
         {loading ? (
           <div className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 lg:px-8">
-            <p className="font-serif text-xl text-navy-900">Loading Edutech Consult...</p>
+            <BrandSpinner label="Loading Edutech Consult..." />
           </div>
-        ) : route.page === 'home' ? (
+        ) : (
+          <div key={buildPath(route)} className="animate-page-enter">
+        {route.page === 'home' ? (
           <>
             <HomeView
               articles={publishedArticles}
@@ -617,19 +662,21 @@ function AppRouter() {
               examGuides={EXAM_GUIDES}
               institutions={INSTITUTIONS}
               resources={STUDY_RESOURCES}
+              founderProfile={founderProfile}
               onNavigate={navigate}
             />
-            {homepageBannerAd && (
-              <div className="border-t border-slate-200 bg-slate-50 py-8">
+            {homepageBannerAd && homepageBannerAd.targetUrl && (
+              <div className="border-t border-slate-200 bg-slate-50 py-10">
                 <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
                   <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">
-                    Sponsored{homepageBannerAd.sponsorName ? ` · ${homepageBannerAd.sponsorName}` : ''}
+                    Sponsored Advertisement
+                    {homepageBannerAd.sponsorName ? ` · ${homepageBannerAd.sponsorName}` : ''}
                   </p>
                   <a
-                    href={homepageBannerAd.targetUrl || '#'}
-                    target={homepageBannerAd.targetUrl?.startsWith('http') ? '_blank' : undefined}
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-block"
+                    href={homepageBannerAd.targetUrl}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    className="mt-3 inline-block"
                   >
                     {homepageBannerAd.imageUrl ? (
                       <img
@@ -709,8 +756,32 @@ function AppRouter() {
           <ConsultationView siteSettings={siteSettings} />
         ) : route.page === 'about' ? (
           <AboutView onNavigate={navigate} />
+        ) : route.page === 'founder' ? (
+          <FounderProfileView
+            profile={founderProfile}
+            siteSettings={siteSettings}
+            onNavigate={navigate}
+          />
         ) : route.page === 'contact' ? (
           <ContactView siteSettings={siteSettings} />
+        ) : route.page === 'privacy-policy' ? (
+          <PrivacyPolicyView
+            siteSettings={siteSettings}
+            onNavigate={navigate}
+            onOpenCookiePreferences={() => setCookieModalOpen(true)}
+          />
+        ) : route.page === 'terms' ? (
+          <TermsView
+            siteSettings={siteSettings}
+            onNavigate={navigate}
+            onOpenCookiePreferences={() => setCookieModalOpen(true)}
+          />
+        ) : route.page === 'disclaimer' ? (
+          <DisclaimerView
+            siteSettings={siteSettings}
+            onNavigate={navigate}
+            onOpenCookiePreferences={() => setCookieModalOpen(true)}
+          />
         ) : route.page === 'unsubscribe' ? (
           <UnsubscribeView onNavigate={navigate} />
         ) : route.page === 'search' ? (
@@ -808,10 +879,22 @@ function AppRouter() {
             </button>
           </div>
         )}
+          </div>
+        )}
       </main>
 
-      <Footer onNavigate={navigate} siteSettings={siteSettings} />
+      <Footer
+        onNavigate={navigate}
+        siteSettings={siteSettings}
+        onOpenCookiePreferences={() => setCookieModalOpen(true)}
+      />
       <WhatsAppWidget siteSettings={siteSettings} />
+      <CookieConsentBanner
+        forceOpen={cookieModalOpen}
+        onCloseForceOpen={() => setCookieModalOpen(false)}
+        onConsentChange={setCookieConsent}
+        onNavigate={navigate}
+      />
     </div>
   );
 }

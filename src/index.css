@@ -5,20 +5,24 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-navy-950: #091b2d;
-  --color-navy-900: #0f2942;
-  --color-navy-800: #163a5f;
-  --color-navy-700: #1f4e7d;
-  --color-navy-600: #2f6292;
-  --color-navy-100: #e6edf4;
-  --color-navy-50: #f4f7fa;
+  --color-navy-950: #051b37;
+  --color-navy-900: #082b55;
+  --color-navy-800: #0d3a6f;
+  --color-navy-700: #154e91;
+  --color-navy-600: #2464ad;
+  --color-navy-100: #e4ecf5;
+  --color-navy-50: #f3f7fb;
 
-  --color-gold-700: #87600d;
-  --color-gold-600: #a67814;
-  --color-gold-500: #c6962a;
-  --color-gold-400: #dbb24e;
-  --color-gold-200: #edd8a0;
-  --color-gold-100: #fbf4e1;
+  --color-brand-green: #138a45;
+  --color-brand-green-dark: #0f7038;
+  --color-brand-green-light: #e8f5ee;
+
+  --color-gold-700: #8f620c;
+  --color-gold-600: #b88014;
+  --color-gold-500: #e5a323;
+  --color-gold-400: #edb64a;
+  --color-gold-200: #f5dfb0;
+  --color-gold-100: #fcf5e3;
   --color-gold-50: #fdfaf2;
 }
 
@@ -37,7 +41,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0f2942;
+    outline: 2px solid #082b55;
     outline-offset: 2px;
   }
 
@@ -51,8 +55,114 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
+}
+
+/* Lightweight compositor-only animations (transform & opacity only) */
+@keyframes edutech-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edutech-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes edutech-slide-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edutech-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-page-enter {
+  animation: edutech-fade-up 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-item {
+  animation: edutech-fade-up 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-dropdown-enter {
+  animation: edutech-slide-down 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: edutech-fade-in 0.25s ease-out both;
+}
+
+.edutech-spinner {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2.5px solid #e4ecf5;
+  border-top-color: #138a45;
+  border-radius: 9999px;
+  animation: edutech-spin 0.75s linear infinite;
+}
+
+.reveal-base {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-hero-item,
+  .animate-dropdown-enter,
+  .animate-fade-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .reveal-base {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+.edutech-card-hover {
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.edutech-card-hover:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 8px 24px -12px rgba(8, 43, 85, 0.16);
 }
 
 .drop-cap::first-letter {
@@ -63,7 +173,7 @@
   float: left;
   margin-right: 0.65rem;
   margin-top: 0.25rem;
-  color: #0f2942;
+  color: #082b55;
 }
 
 .editorial-prose p {
@@ -78,7 +188,7 @@
   font-weight: 600;
   font-size: 1.55rem;
   line-height: 1.3;
-  color: #0f2942;
+  color: #082b55;
   margin-top: 2.4rem;
   margin-bottom: 0.9rem;
 }

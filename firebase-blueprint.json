@@ -346,6 +346,18 @@
           "type": "string",
           "maxLength": 160
         },
+        "adsensePublisherId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^$|^ca-pub-[0-9]{10,20}$"
+        },
+        "adsenseApprovalStatus": {
+          "type": "string",
+          "enum": ["not_applied", "pending_review", "approved"]
+        },
+        "adsenseAutoAdsEnabled": {
+          "type": "boolean"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
@@ -918,6 +930,28 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["slug", "institutionId", "institutionSlug", "institutionName", "state", "admissionYear", "category", "title", "summary", "details", "verified", "expired", "status", "authorUid", "createdAt", "updatedAt"]
+    },
+    "FounderProfile": {
+      "title": "FounderProfile",
+      "description": "Public Founder and Director profile document (expected docId: main). Private contact info is omitted unless showPublicContact is explicitly enabled by admin.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "photoAlt": { "type": "string", "maxLength": 200 },
+        "biography": { "type": "string", "maxLength": 8000 },
+        "mission": { "type": "string", "maxLength": 1000 },
+        "vision": { "type": "string", "maxLength": 1000 },
+        "showPublicContact": { "type": "boolean" },
+        "publicEmail": { "type": "string", "maxLength": 160 },
+        "publicPhone": { "type": "string", "maxLength": 40 },
+        "linkedinUrl": { "type": "string", "maxLength": 500 },
+        "twitterUrl": { "type": "string", "maxLength": 500 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "title", "biography", "mission", "vision", "showPublicContact", "updatedAt"]
     }
   },
   "firestore": {
@@ -976,6 +1010,10 @@
     "/admission_updates/{updateId}": {
       "schema": { "$ref": "#/entities/InstitutionAdmissionUpdate" },
       "description": "Admission announcements linked to directory institutions; Published records are publicly readable, all writes admin-only."
+    },
+    "/founder_profile/{docId}": {
+      "schema": { "$ref": "#/entities/FounderProfile" },
+      "description": "Editable Founder/Director profile document (expected docId: main); public read on main only, admin-only write."
     }
   }
 }

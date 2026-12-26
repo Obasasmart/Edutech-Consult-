@@ -554,6 +554,57 @@ export function AboutView({ onNavigate }: { onNavigate: (next: RouteState) => vo
                 <p className="mt-1 text-sm text-slate-600">Mobile-first reading designed for students nationwide.</p>
               </div>
             </div>
+
+            <div className="mt-10 border-t border-slate-200 pt-8">
+              <h3 className="font-serif text-2xl font-bold text-navy-900">Editorial &amp; Verification Policy</h3>
+              <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
+                <li>
+                  <strong>Named Authors &amp; Dates:</strong> Every guide carries a clear author credit, publication date,
+                  and updated date whenever requirements change.
+                </li>
+                <li>
+                  <strong>Official Sources First:</strong> Scholarship, institution, and examination notices link directly
+                  to verified institutional or government portals (<span className="font-mono text-xs">.gov.ng</span>,{' '}
+                  <span className="font-mono text-xs">.edu.ng</span>, or official sponsor sites) whenever available.
+                </li>
+                <li>
+                  <strong>Advertising Independence:</strong> Sponsored placements or approved advertising never determine
+                  our editorial coverage, cut-off guidance, or scholarship recommendations.
+                </li>
+              </ul>
+              <div className="mt-6 flex flex-wrap gap-4 text-xs font-semibold text-navy-900">
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate({ page: 'privacy-policy' });
+                  }}
+                  className="underline decoration-gold-600 underline-offset-4 hover:text-gold-700"
+                >
+                  Privacy Policy
+                </a>
+                <a
+                  href="/terms"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate({ page: 'terms' });
+                  }}
+                  className="underline decoration-gold-600 underline-offset-4 hover:text-gold-700"
+                >
+                  Terms and Conditions
+                </a>
+                <a
+                  href="/disclaimer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate({ page: 'disclaimer' });
+                  }}
+                  className="underline decoration-gold-600 underline-offset-4 hover:text-gold-700"
+                >
+                  Disclaimer
+                </a>
+              </div>
+            </div>
           </div>
 
           <div className="lg:col-span-5">
@@ -740,6 +791,8 @@ export function ContactView({ siteSettings }: { siteSettings?: SiteSettings }) {
                     <option>Scholarship Question</option>
                     <option>WAEC / NECO / JAMB Verification</option>
                     <option>Editorial Correction or Feedback</option>
+                    <option>Privacy or Data Request</option>
+                    <option>Advertising / Sponsorship Inquiry</option>
                     <option>Institutional Partnership</option>
                   </select>
                 </div>
@@ -772,6 +825,14 @@ export function ContactView({ siteSettings }: { siteSettings?: SiteSettings }) {
               >
                 {submitting ? 'Sending enquiry...' : 'Submit Enquiry'}
               </button>
+              <p className="text-[11px] leading-relaxed text-slate-500">
+                By submitting this form, you acknowledge our{' '}
+                <a href="/privacy-policy" className="underline hover:text-navy-900">
+                  Privacy Policy
+                </a>
+                . Please never include examination PINs, tokens, or passwords in your message. We aim to respond to
+                editorial correction and support enquiries within 1–2 business days.
+              </p>
             </form>
 
             {submitted && (
@@ -1220,7 +1281,7 @@ export function CategoryDirectoryPage({
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
               {filterText.trim()
                 ? 'Try clearing your search keyword or exploring another category above.'
-                : 'New articles published from the Edutech Consult Admin Dashboard appear here automatically.'}
+                : 'New articles in this category will appear here as soon as they are published.'}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {filterText.trim() ? (

@@ -281,6 +281,8 @@ export interface Advertisement {
   active: boolean;
 }
 
+export type AdsenseApprovalStatus = 'not_applied' | 'pending_review' | 'approved';
+
 export interface SiteSettings {
   siteName: string;
   contactEmail: string;
@@ -290,6 +292,9 @@ export interface SiteSettings {
   officeLocations: string;
   featuredArticleIds: string[];
   newsletterHeadline: string;
+  adsensePublisherId?: string;
+  adsenseApprovalStatus?: AdsenseApprovalStatus;
+  adsenseAutoAdsEnabled?: boolean;
 }
 
 export type NewsletterSource = 'homepage' | 'article' | 'footer';
@@ -695,6 +700,23 @@ export interface InstitutionAdmissionUpdate {
   updatedAtIso?: string;
 }
 
+export interface FounderProfile {
+  fullName: string;
+  title: string;
+  photoUrl?: string;
+  photoAlt?: string;
+  biography: string;
+  mission: string;
+  vision: string;
+  showPublicContact: boolean;
+  publicEmail?: string;
+  publicPhone?: string;
+  linkedinUrl?: string;
+  twitterUrl?: string;
+  websiteUrl?: string;
+  updatedAtIso?: string;
+}
+
 export interface RouteState {
   page:
     | 'home'
@@ -708,7 +730,11 @@ export interface RouteState {
     | 'category'
     | 'consultation'
     | 'about'
+    | 'founder'
     | 'contact'
+    | 'privacy-policy'
+    | 'terms'
+    | 'disclaimer'
     | 'article'
     | 'search'
     | 'unsubscribe'

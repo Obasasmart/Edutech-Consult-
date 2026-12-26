@@ -5,6 +5,7 @@ import {
   Article,
   CATEGORY_DIRECTORY,
   ExamGuide,
+  FounderProfile,
   getCategoryMeta,
   Institution,
   InstitutionType,
@@ -13,11 +14,14 @@ import {
   ScholarshipRecord,
   StudyResource,
 } from '../types/content';
-import { saveNewsletterSubscriber } from '../services/firestoreService';
+import { DEFAULT_FOUNDER_PROFILE, saveNewsletterSubscriber } from '../services/firestoreService';
 import { formatScholarshipDate, getScholarshipTiming } from '../utils/scholarshipStatus';
-import { WHATSAPP_LINK } from '../utils/seo';
+import { BRAND_TAGLINE, WHATSAPP_CHANNEL_URL, WHATSAPP_LINK } from '../utils/seo';
 import { ArticleMeta } from './ArticleMeta';
+import { FounderTeaserSection } from './FounderProfileView';
 import { MediaFrame } from './MediaFrame';
+import { Reveal } from './MotionPrimitives';
+import { StudentHelpSidebar } from './StudentHelpSidebar';
 
 interface HomeViewProps {
   articles: Article[];
@@ -26,6 +30,7 @@ interface HomeViewProps {
   examGuides: ExamGuide[];
   institutions: Institution[];
   resources: StudyResource[];
+  founderProfile?: FounderProfile;
   onNavigate: (next: RouteState) => void;
 }
 
@@ -44,6 +49,7 @@ export function HomeView({
   examGuides,
   institutions,
   resources,
+  founderProfile,
   onNavigate,
 }: HomeViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -213,19 +219,30 @@ export function HomeView({
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="flex flex-col justify-center lg:col-span-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-700">
-                Nigerian Education Information &amp; Advisory
+              <p className="animate-hero-item text-xs font-semibold uppercase tracking-[0.14em] text-brand-green">
+                {BRAND_TAGLINE}
               </p>
-              <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.12] tracking-tight text-navy-900 sm:text-5xl">
+              <h1
+                className="animate-hero-item mt-4 font-serif text-4xl font-bold leading-[1.12] tracking-tight text-navy-900 sm:text-5xl"
+                style={{ animationDelay: '60ms' }}
+              >
                 Clear guidance for admissions, scholarships, and exams.
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-700 sm:text-lg">
+              <p
+                className="animate-hero-item mt-5 max-w-xl text-base leading-relaxed text-slate-700 sm:text-lg"
+                style={{ animationDelay: '120ms' }}
+              >
                 Edutech Consult helps Nigerian students navigate JAMB, WAEC, NECO, university Post-UTME screening, and
                 verified scholarship opportunities with structured, accurate information.
               </p>
 
               {/* Hero Search Form */}
-              <form onSubmit={handleSearchSubmit} role="search" className="relative mt-8 max-w-xl">
+              <form
+                onSubmit={handleSearchSubmit}
+                role="search"
+                className="animate-hero-item relative mt-8 max-w-xl"
+                style={{ animationDelay: '180ms' }}
+              >
                 <label htmlFor="hero-search" className="sr-only">
                   Search admissions, scholarships, exams, or universities
                 </label>
@@ -246,7 +263,7 @@ export function HomeView({
                   </div>
                   <button
                     type="submit"
-                    className="h-12 shrink-0 whitespace-nowrap bg-navy-900 px-6 text-sm font-semibold text-white transition-colors hover:bg-navy-800"
+                    className="h-12 shrink-0 whitespace-nowrap bg-brand-green px-6 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-green-dark active:scale-[0.98]"
                   >
                     Search
                   </button>
@@ -287,7 +304,7 @@ export function HomeView({
               </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="animate-fade-in lg:col-span-6">
               <MediaFrame
                 src={BRAND_IMAGES.heroCampus}
                 alt="Nigerian university students walking along a sunlit campus walkway holding textbooks and laptops"
@@ -348,130 +365,176 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Latest Admission Announcements (3-tier Editorial Salience) */}
-      <section className="bg-white py-14 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Admissions Desk</p>
-              <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">Latest Admission Announcements</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'admissions' })}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-gold-700 sm:self-auto"
-            >
-              View all updates
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          {!leadAdmission ? (
-            <div className="mt-8 border border-slate-200 bg-slate-50 px-6 py-12 text-center">
-              <h3 className="font-serif text-2xl font-semibold text-navy-900">
-                No published announcements yet
-              </h3>
-              <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
-                Articles published from the Edutech Consult Admin Dashboard appear here live. Check back soon or speak
-                directly with our advisory desk for current admission guidance.
-              </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'consultation' })}
-                  className="min-h-[42px] bg-navy-900 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-800"
-                >
-                  Request Consultation
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'admin' })}
-                  className="min-h-[42px] border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-navy-900 hover:border-navy-900"
-                >
-                  Open Admin Dashboard
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
-              {/* Lead Story */}
-              <article className="lg:col-span-7">
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'article', slug: leadAdmission.slug })}
-                  className="group block w-full text-left"
-                >
-                  <MediaFrame
-                    src={leadAdmission.imageUrl || BRAND_IMAGES.libraryStudy}
-                    alt={leadAdmission.imageAlt || leadAdmission.title}
-                    aspectClass="aspect-[4/3]"
-                    fallbackTitle={leadAdmission.institution || leadAdmission.title}
-                  />
-                  <div className="mt-5">
-                    <ArticleMeta
-                      category={getCategoryMeta(leadAdmission.category).label}
-                      publishedAt={leadAdmission.publishedAt}
-                      readTimeMinutes={leadAdmission.readTimeMinutes}
-                      extra={leadAdmission.institution}
-                    />
-                    <h3 className="mt-2.5 font-serif text-2xl font-bold leading-snug text-navy-900 transition-colors group-hover:text-navy-700 sm:text-3xl">
-                      {leadAdmission.title}
-                    </h3>
-                    <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-700">
-                      {leadAdmission.excerpt}
-                    </p>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline decoration-gold-600 underline-offset-4">
-                      Read full admission guide
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                </button>
-              </article>
-
-              {/* Secondary List */}
-              {secondaryAdmissions.length > 0 && (
-                <div className="flex flex-col divide-y divide-slate-200 lg:col-span-5 lg:border-l lg:border-slate-200 lg:pl-10">
-                  {secondaryAdmissions.map((article) => (
-                    <article key={article.id} className="py-6 first:pt-0 last:pb-0">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate({ page: 'article', slug: article.slug })}
-                        className="group block w-full text-left"
-                      >
-                        <ArticleMeta
-                          category={getCategoryMeta(article.category).label}
-                          publishedAt={article.publishedAt}
-                          readTimeMinutes={article.readTimeMinutes}
-                        />
-                        <h3 className="mt-2 font-serif text-xl font-semibold leading-snug text-navy-900 transition-colors group-hover:text-navy-700">
-                          {article.title}
-                        </h3>
-                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-700">
-                          {article.excerpt}
-                        </p>
-                      </button>
-                    </article>
-                  ))}
+      {/* Prominent WhatsApp Channel Section */}
+      <section aria-labelledby="whatsapp-channel-heading" className="border-b border-emerald-200 bg-gradient-to-r from-navy-900 via-navy-900 to-navy-800 text-white">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+          <Reveal>
+            <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center lg:gap-10">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-green text-white shadow-sm">
+                  <MessageCircle className="h-6 w-6" aria-hidden="true" />
                 </div>
-              )}
+                <div className="max-w-2xl">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-400">
+                    Official WhatsApp Channel
+                  </p>
+                  <h2 id="whatsapp-channel-heading" className="mt-1 font-serif text-2xl font-bold text-white sm:text-3xl">
+                    Stay Updated with Edutech Consult
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-200 sm:text-base">
+                    Get the latest scholarship opportunities, admission announcements, examination updates and
+                    educational information directly through our WhatsApp Channel.
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href={WHATSAPP_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] shrink-0 items-center gap-2.5 whitespace-nowrap bg-brand-green px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-brand-green-dark active:scale-[0.98]"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Follow Our WhatsApp Channel
+              </a>
             </div>
-          )}
+          </Reveal>
         </div>
       </section>
 
-      {/* Latest Scholarship Opportunities */}
-      <section className="border-y border-slate-200 bg-navy-50/70 py-14 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Funding &amp; Merit Awards</p>
-              <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">Scholarship Opportunities</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'scholarships' })}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-gold-700 sm:self-auto"
-            >
+      {/* Main Content + Right-Hand Student Help Centre Sidebar */}
+      <div className="bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_310px] xl:gap-14">
+            <div className="min-w-0 space-y-16 lg:space-y-20">
+              {/* Latest Admission Announcements (3-tier Editorial Salience) */}
+              <Reveal>
+                <section className="bg-white">
+                  <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Admissions Desk</p>
+                      <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">
+                        Latest Admission Announcements
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate({ page: 'admissions' })}
+                      className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-brand-green sm:self-auto"
+                    >
+                      View all updates
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {!leadAdmission ? (
+                    <div className="mt-8 border border-slate-200 bg-slate-50 px-6 py-12 text-center">
+                      <h3 className="font-serif text-2xl font-semibold text-navy-900">
+                        No published announcements yet
+                      </h3>
+                      <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
+                        Verified admission announcements and Post-UTME guides will appear here as soon as they are
+                        published. Speak directly with our advisory desk for current admission guidance.
+                      </p>
+                      <div className="mt-6 flex flex-wrap justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'consultation' })}
+                          className="min-h-[42px] bg-brand-green px-5 py-2 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-green-dark active:scale-[0.98]"
+                        >
+                          Request Consultation
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'results' })}
+                          className="min-h-[42px] border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-navy-900 transition-colors hover:border-navy-900"
+                        >
+                          Explore Results Centre
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
+                      {/* Lead Story */}
+                      <article className="lg:col-span-7">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'article', slug: leadAdmission.slug })}
+                          className="group block w-full text-left"
+                        >
+                          <MediaFrame
+                            src={leadAdmission.imageUrl || BRAND_IMAGES.libraryStudy}
+                            alt={leadAdmission.imageAlt || leadAdmission.title}
+                            aspectClass="aspect-[4/3]"
+                            fallbackTitle={leadAdmission.institution || leadAdmission.title}
+                          />
+                          <div className="mt-5">
+                            <ArticleMeta
+                              category={getCategoryMeta(leadAdmission.category).label}
+                              publishedAt={leadAdmission.publishedAt}
+                              readTimeMinutes={leadAdmission.readTimeMinutes}
+                              extra={leadAdmission.institution}
+                            />
+                            <h3 className="mt-2.5 font-serif text-2xl font-bold leading-snug text-navy-900 transition-colors group-hover:text-brand-green sm:text-3xl">
+                              {leadAdmission.title}
+                            </h3>
+                            <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-700">
+                              {leadAdmission.excerpt}
+                            </p>
+                            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline decoration-gold-600 underline-offset-4">
+                              Read full admission guide
+                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                          </div>
+                        </button>
+                      </article>
+
+                      {/* Secondary List */}
+                      {secondaryAdmissions.length > 0 && (
+                        <div className="flex flex-col divide-y divide-slate-200 lg:col-span-5 lg:border-l lg:border-slate-200 lg:pl-8">
+                          {secondaryAdmissions.map((article) => (
+                            <article key={article.id} className="py-5 first:pt-0 last:pb-0">
+                              <button
+                                type="button"
+                                onClick={() => onNavigate({ page: 'article', slug: article.slug })}
+                                className="group block w-full text-left"
+                              >
+                                <ArticleMeta
+                                  category={getCategoryMeta(article.category).label}
+                                  publishedAt={article.publishedAt}
+                                  readTimeMinutes={article.readTimeMinutes}
+                                />
+                                <h3 className="mt-2 font-serif text-xl font-semibold leading-snug text-navy-900 transition-colors group-hover:text-brand-green">
+                                  {article.title}
+                                </h3>
+                                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-700">
+                                  {article.excerpt}
+                                </p>
+                              </button>
+                            </article>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </Reveal>
+
+              {/* Latest Scholarship Opportunities */}
+              <Reveal>
+                <section className="border-t border-slate-200 bg-navy-50/50 p-6 sm:p-8">
+                  <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
+                        Funding &amp; Merit Awards
+                      </p>
+                      <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">Scholarship Opportunities</h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate({ page: 'scholarships' })}
+                      className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-brand-green sm:self-auto"
+                    >
               Browse all scholarships
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -569,83 +632,87 @@ export function HomeView({
                     </div>
                   ))}
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Examination News & Results Section */}
-      <section className="bg-white py-14 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
-                WAEC · NECO · JAMB · NABTEB
-              </p>
-              <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">Examination News &amp; Result Guides</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'results' })}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-gold-700 sm:self-auto"
-            >
-              Full results hub
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:col-span-7">
-              {examGuides.map((guide, index) => (
-                <article key={guide.id} className="border-t border-slate-300 pt-5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-xs font-medium text-gold-700 tabular-nums">
-                      0{index + 1}. {guide.body}
-                    </span>
-                    <span className="text-xs text-slate-600">{guide.updatedLabel}</span>
                   </div>
-                  <h3 className="mt-2 font-serif text-xl font-semibold leading-snug text-navy-900">
-                    {guide.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-700">{guide.summary}</p>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'article', slug: guide.articleSlug })}
-                    className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline decoration-slate-300 underline-offset-4 transition-colors hover:decoration-gold-600"
-                  >
-                    Read step-by-step guide
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </article>
-              ))}
-            </div>
+                </section>
+              </Reveal>
 
-            <div className="lg:col-span-5">
-              <MediaFrame
-                src={BRAND_IMAGES.cbtHall}
-                alt="Nigerian students seated at clean computer workstations inside an examination hall"
-                aspectClass="aspect-[4/3]"
-                caption="Verify O-level grades and JAMB CAPS uploads exclusively through official portals and accredited CBT centres."
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+              {/* Examination News & Results Section */}
+              <Reveal>
+                <section className="bg-white">
+                  <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
+                        WAEC · NECO · JAMB · NABTEB
+                      </p>
+                      <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">
+                        Examination News &amp; Result Guides
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate({ page: 'results' })}
+                      className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-brand-green sm:self-auto"
+                    >
+                      Full results hub
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
 
-      {/* Featured Universities & Polytechnics */}
-      <section className="border-y border-slate-200 bg-slate-50 py-14 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Institution Directory</p>
-              <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">
-                Featured Universities &amp; Polytechnics
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'universities' })}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-gold-700 sm:self-auto"
-            >
+                  <div className="mt-8 grid grid-cols-1 items-start gap-8 xl:grid-cols-12">
+                    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:col-span-7">
+                      {examGuides.map((guide, index) => (
+                        <article key={guide.id} className="border-t border-slate-300 pt-5">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-mono text-xs font-medium text-gold-700 tabular-nums">
+                              0{index + 1}. {guide.body}
+                            </span>
+                            <span className="text-xs text-slate-600">{guide.updatedLabel}</span>
+                          </div>
+                          <h3 className="mt-2 font-serif text-xl font-semibold leading-snug text-navy-900">
+                            {guide.title}
+                          </h3>
+                          <p className="mt-2 text-sm leading-relaxed text-slate-700">{guide.summary}</p>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate({ page: 'article', slug: guide.articleSlug })}
+                            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline decoration-slate-300 underline-offset-4 transition-colors hover:decoration-brand-green"
+                          >
+                            Read step-by-step guide
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+
+                    <div className="xl:col-span-5">
+                      <MediaFrame
+                        src={BRAND_IMAGES.cbtHall}
+                        alt="Nigerian students seated at clean computer workstations inside an examination hall"
+                        aspectClass="aspect-[4/3]"
+                        caption="Verify O-level grades and JAMB CAPS uploads exclusively through official portals and accredited CBT centres."
+                      />
+                    </div>
+                  </div>
+                </section>
+              </Reveal>
+
+              {/* Featured Universities & Polytechnics */}
+              <Reveal>
+                <section className="border border-slate-200 bg-slate-50 p-6 sm:p-8">
+                  <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
+                        Institution Directory
+                      </p>
+                      <h2 className="mt-1 font-serif text-3xl font-bold text-navy-900">
+                        Featured Universities &amp; Polytechnics
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate({ page: 'universities' })}
+                      className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-brand-green sm:self-auto"
+                    >
               Explore full directory
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -677,11 +744,11 @@ export function HomeView({
             })}
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
             {filteredInstitutions.map((inst) => (
               <article
                 key={inst.id}
-                className="flex flex-col justify-between border border-slate-200 bg-white p-6 transition-colors hover:border-navy-900"
+                className="edutech-card-hover flex flex-col justify-between border border-slate-200 bg-white p-6 transition-colors hover:border-navy-900"
               >
                 <div>
                   <div className="flex items-baseline justify-between gap-2 text-xs text-slate-600">
@@ -712,12 +779,12 @@ export function HomeView({
               </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      </Reveal>
 
       {/* Educational Articles & Study Resources */}
-      <section className="bg-white py-14 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Reveal>
+        <section className="bg-white">
           <div className="flex flex-col justify-between gap-4 border-b border-navy-900 pb-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Editorial Archive</p>
@@ -728,7 +795,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onNavigate({ page: 'resources' })}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-gold-700 sm:self-auto"
+              className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-navy-900 transition-colors hover:text-brand-green sm:self-auto"
             >
               Study resources hub
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -741,11 +808,11 @@ export function HomeView({
                 Editorial library awaits published articles
               </p>
               <p className="mt-2 text-sm text-slate-600">
-                Once articles are published in Firebase via the Admin Dashboard, they appear here in real time.
+                New educational guides and study articles will appear here as soon as they are published.
               </p>
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2">
               {editorialArticles.map((article) => (
                 <article key={article.id} className="border-t border-slate-200 pt-5">
                   <button
@@ -798,26 +865,36 @@ export function HomeView({
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
               Recommended Student Handbooks
             </p>
-            <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {resources.map((res) => (
                 <button
                   key={res.id}
                   type="button"
                   onClick={() => onNavigate({ page: 'article', slug: res.articleSlug })}
-                  className="group border border-slate-200 p-4 text-left transition-colors hover:border-navy-900"
+                  className="edutech-card-hover group border border-slate-200 p-4 text-left transition-colors hover:border-navy-900"
                 >
                   <span className="text-xs font-medium text-gold-700">
                     {res.level} · {res.format}
                   </span>
-                  <h4 className="mt-1.5 font-serif text-base font-semibold leading-snug text-navy-900 group-hover:text-navy-700">
+                  <h4 className="mt-1.5 font-serif text-base font-semibold leading-snug text-navy-900 group-hover:text-brand-green">
                     {res.title}
                   </h4>
                 </button>
               ))}
             </div>
           </div>
+        </section>
+      </Reveal>
+            </div>
+
+            {/* Right-Hand Student Help Centre Sidebar (sticky desktop, collapsible below content on mobile) */}
+            <StudentHelpSidebar onNavigate={onNavigate} />
+          </div>
         </div>
-      </section>
+      </div>
+
+      {/* Founder Profile Teaser */}
+      <FounderTeaserSection profile={founderProfile || DEFAULT_FOUNDER_PROFILE} onNavigate={onNavigate} />
 
       {/* Admission Consultation Section */}
       <section className="bg-navy-900 py-16 text-white lg:py-20">
@@ -839,7 +916,7 @@ export function HomeView({
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'consultation' })}
-                  className="inline-flex min-h-[46px] items-center gap-2 bg-gold-500 px-6 py-2.5 text-sm font-semibold text-navy-950 transition-colors hover:bg-gold-400"
+                  className="inline-flex min-h-[46px] items-center gap-2 bg-brand-green px-6 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-green-dark active:scale-[0.98]"
                 >
                   Request Consultation
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
