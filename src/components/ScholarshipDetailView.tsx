@@ -194,7 +194,7 @@ export function ScholarshipDetailView({
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           {/* Left Detailed Sections */}
-          <div className="space-y-10 lg:col-span-8">
+          <div className="min-w-0 space-y-10 lg:col-span-8">
             {scholarship.featuredImageUrl && (
               <MediaFrame
                 src={scholarship.featuredImageUrl}
@@ -204,16 +204,16 @@ export function ScholarshipDetailView({
               />
             )}
 
-            <section>
+            <section className="min-w-0">
               <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
                 Scholarship Overview
               </h2>
-              <div className="mt-4 space-y-4 text-base leading-relaxed text-slate-800 whitespace-pre-line">
+              <div className="mt-4 space-y-4 whitespace-pre-line break-words text-base leading-relaxed text-slate-800">
                 {scholarship.fullDescription}
               </div>
             </section>
 
-            <section>
+            <section className="min-w-0">
               <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
                 Eligibility Requirements
               </h2>
@@ -221,13 +221,13 @@ export function ScholarshipDetailView({
                 {eligibilityLines.map((line, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <Check className="mt-1 h-4 w-4 shrink-0 text-gold-700" aria-hidden="true" />
-                    <span>{line}</span>
+                    <span className="min-w-0 break-words">{line}</span>
                   </li>
                 ))}
               </ul>
             </section>
 
-            <section>
+            <section className="min-w-0">
               <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
                 Scholarship Benefits
               </h2>
@@ -235,29 +235,29 @@ export function ScholarshipDetailView({
                 {benefitLines.map((line, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                    <span>{line}</span>
+                    <span className="min-w-0 break-words">{line}</span>
                   </li>
                 ))}
               </ul>
             </section>
 
             {documentLines.length > 0 && (
-              <section>
+              <section className="min-w-0">
                 <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
                   Required Documents
                 </h2>
                 <ul className="mt-4 grid grid-cols-1 gap-2.5 text-sm leading-relaxed text-slate-800 sm:grid-cols-2">
                   {documentLines.map((docItem, i) => (
-                    <li key={i} className="flex items-start gap-2 border border-slate-200 bg-slate-50 p-3">
+                    <li key={i} className="flex min-w-0 items-start gap-2 border border-slate-200 bg-slate-50 p-3">
                       <FileText className="mt-0.5 h-4 w-4 shrink-0 text-gold-700" aria-hidden="true" />
-                      <span>{docItem}</span>
+                      <span className="min-w-0 break-words">{docItem}</span>
                     </li>
                   ))}
                 </ul>
               </section>
             )}
 
-            <section>
+            <section className="min-w-0">
               <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
                 How to Apply (Official Procedure)
               </h2>
@@ -267,7 +267,7 @@ export function ScholarshipDetailView({
                     <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center bg-navy-900 font-mono text-xs font-bold text-white">
                       {i + 1}
                     </span>
-                    <span>{step}</span>
+                    <span className="min-w-0 break-words">{step}</span>
                   </li>
                 ))}
               </ol>
@@ -361,7 +361,7 @@ export function ScholarshipDetailView({
           </div>
 
           {/* Right Sticky Summary & Official Application Sidebar */}
-          <aside className="space-y-6 lg:col-span-4">
+          <aside className="min-w-0 space-y-6 lg:col-span-4">
             <div className="border border-slate-200 bg-slate-50 p-6 lg:sticky lg:top-24">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
                 Key Scholarship Facts

@@ -90,9 +90,9 @@ export function ArticleDetailView({
         </div>
       )}
 
-      <article className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <article className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 sm:mb-8">
           <button
             type="button"
             onClick={() => onNavigate({ page: 'home' })}
@@ -109,7 +109,7 @@ export function ArticleDetailView({
             {catMeta.label}
           </button>
           <span aria-hidden="true">/</span>
-          <span className="line-clamp-1 text-slate-800">{article.title}</span>
+          <span className="min-w-0 break-words line-clamp-1 text-slate-800">{article.title}</span>
         </nav>
 
         {/* Article Header */}
@@ -145,10 +145,10 @@ export function ArticleDetailView({
               )}
             </div>
           )}
-          <h1 className="mt-4 font-serif text-3xl font-bold leading-[1.16] tracking-tight text-navy-900 sm:text-4xl lg:text-5xl">
+          <h1 className="mt-4 break-words font-serif text-[1.75rem] font-bold leading-[1.18] tracking-tight text-navy-900 sm:text-4xl lg:text-5xl">
             {article.title}
           </h1>
-          <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-700">{article.excerpt}</p>
+          <p className="mt-4 max-w-3xl break-words text-base leading-relaxed text-slate-700 sm:mt-5 sm:text-lg">{article.excerpt}</p>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
             <div className="text-sm">
@@ -161,6 +161,14 @@ export function ArticleDetailView({
                       ·
                     </span>
                     Updated {formatEditorialDate(article.updatedAt)}
+                  </>
+                )}
+                {article.lastVerifiedDate && (
+                  <>
+                    <span className="mx-1.5" aria-hidden="true">
+                      ·
+                    </span>
+                    Last verified {formatEditorialDate(article.lastVerifiedDate)}
                   </>
                 )}
               </p>
@@ -218,26 +226,26 @@ export function ArticleDetailView({
         </header>
 
         {/* Asymmetric Reading Canvas */}
-        <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+        <div className="mt-8 grid grid-cols-1 gap-10 sm:mt-10 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-8">
             {article.imageUrl && (
               <MediaFrame
                 src={article.imageUrl}
                 alt={article.imageAlt || article.title}
                 aspectClass="aspect-[16/10]"
                 caption={article.imageCaption}
-                className="mb-10"
+                className="mb-8 sm:mb-10"
                 priority
                 fallbackTitle={article.title}
               />
             )}
 
-            <div className="editorial-prose max-w-prose">
+            <div className="editorial-prose w-full min-w-0 max-w-prose break-words">
               {article.sections.map((section, sIdx) => (
-                <section key={`${section.heading}-${sIdx}`}>
-                  <h2>{section.heading}</h2>
+                <section key={`${section.heading}-${sIdx}`} className="min-w-0">
+                  <h2 className="break-words">{section.heading}</h2>
                   {section.paragraphs.map((para, pIdx) => (
-                    <p key={pIdx} className={sIdx === 0 && pIdx === 0 ? 'drop-cap' : undefined}>
+                    <p key={pIdx} className={sIdx === 0 && pIdx === 0 ? 'drop-cap break-words' : 'break-words'}>
                       {para}
                     </p>
                   ))}
@@ -294,16 +302,24 @@ export function ArticleDetailView({
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                   Official Source Reference
                 </p>
+                {article.originalSourceName && (
+                  <p className="mt-1 text-xs font-medium text-slate-700">
+                    Source: {article.originalSourceName}
+                  </p>
+                )}
                 <a
                   href={article.officialReference.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline decoration-gold-600 underline-offset-4 hover:text-navy-700"
+                  className="mt-2 inline-flex max-w-full items-start gap-1.5 break-all text-sm font-semibold text-navy-900 underline decoration-gold-600 underline-offset-4 hover:text-navy-700"
                 >
-                  {article.officialReference.label}
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{article.officialReference.label}</span>
+                  <ExternalLink className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
                 <p className="mt-1.5 text-xs text-slate-600">
+                  {article.lastVerifiedDate
+                    ? `Last verified on ${formatEditorialDate(article.lastVerifiedDate)}. `
+                    : ''}
                   Always confirm current deadlines, fees, and policy updates directly on the official portal above.
                 </p>
               </div>
@@ -343,14 +359,14 @@ export function ArticleDetailView({
           </div>
 
           {/* Right Margin Column */}
-          <aside className="space-y-8 lg:col-span-4">
-            <div className="border border-slate-200 bg-navy-50/70 p-6">
+          <aside className="min-w-0 space-y-8 lg:col-span-4">
+            <div className="border border-slate-200 bg-navy-50/70 p-5 sm:p-6">
               <h2 className="font-serif text-xl font-bold text-navy-900">Key Summary Facts</h2>
               <dl className="mt-4 divide-y divide-slate-200 text-sm">
                 {article.keyFacts.map((fact) => (
-                  <div key={fact.label} className="flex justify-between gap-4 py-3">
-                    <dt className="text-slate-600">{fact.label}</dt>
-                    <dd className="text-right font-semibold text-navy-900">{fact.value}</dd>
+                  <div key={fact.label} className="flex items-start justify-between gap-4 py-3">
+                    <dt className="shrink-0 text-slate-600">{fact.label}</dt>
+                    <dd className="min-w-0 break-words text-right font-semibold text-navy-900">{fact.value}</dd>
                   </div>
                 ))}
               </dl>

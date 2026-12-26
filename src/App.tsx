@@ -555,7 +555,7 @@ function AppRouter() {
       },
       contact: {
         title: 'Contact Us',
-        description: 'Reach the Edutech Consult advisory desks in Lagos and Abuja or message us directly on WhatsApp.',
+        description: 'Reach the Edutech Consult advisory desk by email, contact form, or WhatsApp.',
       },
       'privacy-policy': {
         title: 'Privacy Policy',
@@ -628,7 +628,7 @@ function AppRouter() {
       </a>
 
       {topAnnouncement && (
-        <div className="border-b border-gold-200 bg-gold-50 px-4 py-2 text-center text-xs text-navy-900">
+        <div className="w-full break-words border-b border-gold-200 bg-gold-50 px-4 py-2 text-center text-xs text-navy-900">
           <span className="font-semibold">{topAnnouncement.title}:</span>{' '}
           <span>{topAnnouncement.body}</span>
           {topAnnouncement.linkUrl && (
@@ -636,7 +636,7 @@ function AppRouter() {
               href={topAnnouncement.linkUrl}
               target={topAnnouncement.linkUrl.startsWith('http') ? '_blank' : undefined}
               rel={topAnnouncement.linkUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
-              className="ml-2 font-semibold underline decoration-gold-600 underline-offset-2"
+              className="ml-2 inline-block break-words font-semibold underline decoration-gold-600 underline-offset-2"
             >
               {topAnnouncement.linkLabel || 'Learn more'}
             </a>
@@ -646,13 +646,13 @@ function AppRouter() {
 
       <Header route={route} onNavigate={navigate} />
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="w-full min-w-0 flex-1">
         {loading ? (
           <div className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 lg:px-8">
             <BrandSpinner label="Loading Edutech Consult..." />
           </div>
         ) : (
-          <div key={buildPath(route)} className="animate-page-enter">
+          <div key={buildPath(route)} className="animate-page-enter w-full min-w-0">
         {route.page === 'home' ? (
           <>
             <HomeView

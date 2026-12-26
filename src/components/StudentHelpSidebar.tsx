@@ -196,12 +196,12 @@ export function StudentHelpSidebar({ onNavigate }: StudentHelpSidebarProps) {
       </div>
 
       {/* Mobile Collapsible Section Below Main Content */}
-      <div className="border-t border-slate-200 bg-navy-50/60 px-4 py-6 lg:hidden">
+      <div className="border border-slate-200 bg-navy-50/60 p-3 sm:p-4 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
-          className="flex min-h-[48px] w-full items-center justify-between border border-slate-200 bg-white px-4 py-3 text-left shadow-xs transition-colors hover:border-navy-900"
+          className="flex min-h-[48px] w-full items-center justify-between gap-3 border border-slate-200 bg-white px-4 py-3 text-left shadow-xs transition-colors hover:border-navy-900"
         >
           <span>
             <span className="block font-serif text-lg font-bold text-navy-900">Student Help Centre</span>

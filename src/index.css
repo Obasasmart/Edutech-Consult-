@@ -34,10 +34,17 @@
     background-color: #ffffff;
   }
 
+  img,
+  video,
+  svg {
+    max-width: 100%;
+  }
+
   h1,
   h2,
   h3 {
     text-wrap: balance;
+    overflow-wrap: break-word;
   }
 
   :focus-visible {
@@ -176,21 +183,53 @@
   color: #082b55;
 }
 
+.editorial-prose {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .editorial-prose p {
   margin-bottom: 1.35rem;
   line-height: 1.78;
   color: #1e293b;
-  font-size: 1.03rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (min-width: 640px) {
+  .editorial-prose p {
+    font-size: 1.03rem;
+  }
 }
 
 .editorial-prose h2 {
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: 1.55rem;
+  font-size: 1.375rem;
   line-height: 1.3;
   color: #082b55;
-  margin-top: 2.4rem;
+  margin-top: 2.2rem;
   margin-bottom: 0.9rem;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .editorial-prose h2 {
+    font-size: 1.55rem;
+    margin-top: 2.4rem;
+  }
+}
+
+.editorial-prose h3 {
+  overflow-wrap: break-word;
+}
+
+.editorial-prose a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .editorial-prose ul,
@@ -211,4 +250,25 @@
 
 .editorial-prose li {
   margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
+
+.editorial-prose pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.editorial-prose code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.editorial-prose table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+

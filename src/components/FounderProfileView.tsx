@@ -175,7 +175,7 @@ export function FounderProfileView({
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* Portrait & Identity Column */}
-          <div className="lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4">
             <div className="border border-slate-200 bg-white p-6">
               <div className="flex justify-center">
                 <FounderAvatar profile={profile} sizeClass="h-48 w-48 sm:h-52 sm:w-52" />
@@ -273,14 +273,14 @@ export function FounderProfileView({
           </div>
 
           {/* Bio, Mission & Vision Column */}
-          <div className="space-y-8 lg:col-span-8">
+          <div className="min-w-0 space-y-8 lg:col-span-8">
             <section className="border border-slate-200 bg-white p-6 sm:p-8">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
                 <UserCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Biography</span>
               </div>
               {bioParagraphs.length > 0 ? (
-                <div className="mt-4 space-y-4 text-base leading-relaxed text-slate-700">
+                <div className="mt-4 space-y-4 break-words text-base leading-relaxed text-slate-700">
                   {bioParagraphs.map((para, idx) => (
                     <p key={idx}>{para}</p>
                   ))}

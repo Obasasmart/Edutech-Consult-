@@ -1,11 +1,14 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
-import { AlertCircle, Eye, ImagePlus, Pencil, Upload, X } from 'lucide-react';
+import { AlertCircle, Eye, ImagePlus, Pencil, ShieldCheck, Upload, X } from 'lucide-react';
 import { ArticleWritePayload, uploadImageToStorage } from '../../services/firestoreService';
 import {
   ALL_ARTICLE_CATEGORIES,
   Article,
   ArticleCategory,
   ArticleStatus,
+  CorrectionHistoryEntry,
+  EDITORIAL_VERIFICATION_STATUSES,
+  EditorialVerificationStatus,
   EXAM_ANNOUNCEMENT_TYPES,
   EXAM_ARTICLE_CATEGORIES,
   EXAM_BOARD_OPTIONS,
@@ -14,11 +17,13 @@ import {
   ExamBoardOption,
   ExamVerificationStatus,
   getCategoryMeta,
+  OFFICIAL_NIGERIAN_SOURCES,
 } from '../../types/content';
 
 interface ArticleEditorModalProps {
   initialArticle: Article | null;
   defaultCategory?: ArticleCategory;
+  reviewerEmail?: string;
   onClose: () => void;
   onSave: (payload: ArticleWritePayload, existingId?: string) => Promise<void>;
 }
@@ -37,6 +42,7 @@ function makeSlug(val: string) {
 export function ArticleEditorModal({
   initialArticle,
   defaultCategory = 'Admission Updates',
+  reviewerEmail = '',
   onClose,
   onSave,
 }: ArticleEditorModalProps) {
@@ -74,9 +80,25 @@ export function ArticleEditorModal({
     initialArticle?.announcementType || ''
   );
   const [verificationStatus, setVerificationStatus] = useState<ExamVerificationStatus>(
-    initialArticle?.verificationStatus || 'Confirmed'
+    initialArticle?.verificationStatus || 'Unverified Report'
   );
   const [expired, setExpired] = useState(Boolean(initialArticle?.expired));
+  const [editorialStatus, setEditorialStatus] = useState<EditorialVerificationStatus>(
+    initialArticle?.editorialStatus ||
+      (initialArticle?.status === 'Published' ? 'Published' : 'Unverified')
+  );
+  const [originalSourceName, setOriginalSourceName] = useState(
+    initialArticle?.originalSourceName || ''
+  );
+  const [lastVerifiedDate, setLastVerifiedDate] = useState(
+    initialArticle?.lastVerifiedDate || ''
+  );
+  const [nextReviewDate, setNextReviewDate] = useState(initialArticle?.nextReviewDate || '');
+  const [reviewerIdentity, setReviewerIdentity] = useState(
+    initialArticle?.reviewerIdentity || reviewerEmail
+  );
+  const [reviewerNotes, setReviewerNotes] = useState(initialArticle?.reviewerNotes || '');
+  const [correctionNote, setCorrectionNote] = useState('');
 
   const isExamCategory = EXAM_ARTICLE_CATEGORIES.includes(category);
 
@@ -121,12 +143,46 @@ export function ArticleEditorModal({
       setError('Please enter a short summary/excerpt of at least 5 characters.');
       return;
     }
+    if (
+      status === 'Published' &&
+      (editorialStatus === 'Unverified' ||
+        editorialStatus === 'Under Review' ||
+        editorialStatus === 'Needs Correction' ||
+        editorialStatus === 'Expired or Outdated')
+    ) {
+      setError(
+        `Cannot publish an article while Editorial Status is "${editorialStatus}". Verify all facts against an official source and update status to "Verified" or "Approved for Publication" first.`
+      );
+      return;
+    }
+    if (status === 'Published' && !officialUrl.trim() && !originalSourceName.trim()) {
+      setError(
+        'Please record an Original Source Name or Official Reference URL before publishing.'
+      );
+      return;
+    }
 
     const tags = tagsInput
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
       .slice(0, 10);
+
+    const nextEditorialStatus: EditorialVerificationStatus =
+      status === 'Published' ? 'Published' : editorialStatus;
+    const prevEditorialStatus = initialArticle?.editorialStatus || (initialArticle ? 'Unverified' : undefined);
+    const updatedHistory: CorrectionHistoryEntry[] = [...(initialArticle?.correctionHistory || [])];
+    if (correctionNote.trim() || (prevEditorialStatus && prevEditorialStatus !== nextEditorialStatus)) {
+      updatedHistory.push({
+        date: new Date().toISOString().slice(0, 10),
+        reviewer: reviewerIdentity.trim() || reviewerEmail || 'Editorial Desk',
+        note:
+          correctionNote.trim() ||
+          `Editorial status updated from ${prevEditorialStatus || 'New'} to ${nextEditorialStatus}.`,
+        previousStatus: prevEditorialStatus,
+        nextStatus: nextEditorialStatus,
+      });
+    }
 
     setSaving(true);
     try {
@@ -156,7 +212,20 @@ export function ArticleEditorModal({
           examBoard: isExamCategory ? examBoard : '',
           announcementType: isExamCategory ? announcementType : '',
           verificationStatus: isExamCategory ? verificationStatus : '',
-          expired: isExamCategory ? expired : false,
+          expired: isExamCategory ? expired : nextEditorialStatus === 'Expired or Outdated',
+          editorialStatus: nextEditorialStatus,
+          originalSourceName: originalSourceName.trim(),
+          lastVerifiedDate:
+            lastVerifiedDate.trim() ||
+            (nextEditorialStatus === 'Verified' ||
+            nextEditorialStatus === 'Approved for Publication' ||
+            nextEditorialStatus === 'Published'
+              ? new Date().toISOString().slice(0, 10)
+              : ''),
+          nextReviewDate: nextReviewDate.trim(),
+          reviewerIdentity: reviewerIdentity.trim() || reviewerEmail,
+          reviewerNotes: reviewerNotes.trim(),
+          correctionHistory: updatedHistory.slice(-20),
         },
         initialArticle?.id
       );
@@ -175,15 +244,15 @@ export function ArticleEditorModal({
       aria-labelledby="cms-editor-title"
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-navy-950/65 p-3 sm:p-6"
     >
-      <div className="my-4 w-full max-w-4xl border border-slate-200 bg-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
-          <div>
+      <div className="my-4 w-full min-w-0 max-w-4xl border border-slate-200 bg-white shadow-2xl">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">Article Editor</p>
-            <h2 id="cms-editor-title" className="font-serif text-xl font-bold text-navy-900">
+            <h2 id="cms-editor-title" className="break-words font-serif text-xl font-bold text-navy-900">
               {initialArticle ? 'Edit Article' : 'Create New Article'}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex border border-slate-300 bg-slate-50 p-0.5 text-xs">
               <button
                 type="button"
@@ -219,29 +288,29 @@ export function ArticleEditorModal({
 
         {previewMode ? (
           <div className="space-y-6 p-5 sm:p-8">
-            <div className="border border-slate-200 bg-slate-50 p-4">
+            <div className="min-w-0 border border-slate-200 bg-slate-50 p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Search Result Preview
               </p>
-              <p className="mt-1.5 text-base font-medium text-navy-800">
+              <p className="mt-1.5 break-words text-base font-medium text-navy-800">
                 {seoTitle.trim() || title || 'Article Title'} | Edutech Consult
               </p>
-              <p className="font-mono text-xs text-slate-500">
+              <p className="break-all font-mono text-xs text-slate-500">
                 #/article/{makeSlug(slug || title || 'article-slug')}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              <p className="mt-1 break-words text-xs leading-relaxed text-slate-700">
                 {metaDescription.trim() || excerpt || 'Your SEO meta description will appear here.'}
               </p>
             </div>
 
-            <div className="mx-auto max-w-2xl border-t border-slate-200 pt-6">
-              <p className="text-xs font-semibold text-gold-700">
+            <div className="mx-auto w-full min-w-0 max-w-2xl border-t border-slate-200 pt-6">
+              <p className="break-words text-xs font-semibold text-gold-700">
                 {getCategoryMeta(category).label} · {publishedAt} · {readTimeMinutes} min read
               </p>
-              <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-navy-900">
+              <h1 className="mt-2 break-words font-serif text-2xl font-bold leading-tight text-navy-900 sm:text-3xl">
                 {title || 'Untitled Article'}
               </h1>
-              <p className="mt-3 text-base leading-relaxed text-slate-700">{excerpt}</p>
+              <p className="mt-3 break-words text-base leading-relaxed text-slate-700">{excerpt}</p>
               <p className="mt-3 text-xs text-slate-600">
                 By <span className="font-semibold text-navy-900">{author}</span>
                 {authorRole ? ` · ${authorRole}` : ''}
@@ -257,7 +326,7 @@ export function ArticleEditorModal({
                   {imageCaption && <p className="mt-2 font-serif text-xs italic text-slate-600">{imageCaption}</p>}
                 </div>
               )}
-              <div className="editorial-prose mt-6">
+              <div className="editorial-prose mt-6 w-full min-w-0 break-words">
                 {bodyContent
                   .split(/\n{2,}/)
                   .map((block) => block.trim())
@@ -763,6 +832,156 @@ export function ArticleEditorModal({
                 </label>
               </div>
             </div>
+          </div>
+
+          {/* Content Verification & Editorial Quality Control */}
+          <div className="border border-emerald-200 bg-emerald-50/40 p-4 sm:p-5">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-navy-900">
+              <ShieldCheck className="h-4 w-4 text-brand-green" aria-hidden="true" />
+              Content Verification &amp; Source Tracking
+            </p>
+            <p className="mt-1 text-xs text-slate-600">
+              Only articles marked <strong>Verified</strong>, <strong>Approved for Publication</strong>, or{' '}
+              <strong>Published</strong> with an official source can go live. Internal reviewer notes are never shown to
+              public visitors.
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {OFFICIAL_NIGERIAN_SOURCES.map((src) => (
+                <button
+                  key={src.url}
+                  type="button"
+                  onClick={() => {
+                    setOriginalSourceName(src.label);
+                    setOfficialLabel(src.label);
+                    setOfficialUrl(src.url);
+                  }}
+                  className="border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-navy-900 hover:border-navy-900 hover:bg-navy-50"
+                >
+                  + {src.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="art-editorial-status" className="mb-1 block text-xs font-semibold text-slate-800">
+                  Editorial Verification Status *
+                </label>
+                <select
+                  id="art-editorial-status"
+                  value={editorialStatus}
+                  onChange={(e) => setEditorialStatus(e.target.value as EditorialVerificationStatus)}
+                  className="h-10 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                >
+                  {EDITORIAL_VERIFICATION_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="art-source-name" className="mb-1 block text-xs font-semibold text-slate-800">
+                  Original Information Source
+                </label>
+                <input
+                  id="art-source-name"
+                  type="text"
+                  maxLength={180}
+                  value={originalSourceName}
+                  onChange={(e) => setOriginalSourceName(e.target.value)}
+                  placeholder="e.g., JAMB Official Bulletin, WAEC Nigeria"
+                  className="h-10 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="art-last-verified" className="mb-1 block text-xs font-semibold text-slate-800">
+                  Last Verification Date
+                </label>
+                <input
+                  id="art-last-verified"
+                  type="date"
+                  value={lastVerifiedDate}
+                  onChange={(e) => setLastVerifiedDate(e.target.value)}
+                  className="h-10 w-full border border-slate-300 bg-white px-3 text-sm tabular-nums focus:border-navy-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="art-next-review" className="mb-1 block text-xs font-semibold text-slate-800">
+                  Next Scheduled Review Date
+                </label>
+                <input
+                  id="art-next-review"
+                  type="date"
+                  value={nextReviewDate}
+                  onChange={(e) => setNextReviewDate(e.target.value)}
+                  className="h-10 w-full border border-slate-300 bg-white px-3 text-sm tabular-nums focus:border-navy-900 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="art-reviewer-id" className="mb-1 block text-xs font-semibold text-slate-800">
+                  Reviewer Name / Email
+                </label>
+                <input
+                  id="art-reviewer-id"
+                  type="text"
+                  maxLength={120}
+                  value={reviewerIdentity}
+                  onChange={(e) => setReviewerIdentity(e.target.value)}
+                  placeholder="e.g., Obasa Toheeb O. / editor@..."
+                  className="h-10 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="art-reviewer-notes" className="mb-1 block text-xs font-semibold text-slate-800">
+                  Internal Reviewer Notes (Admin Only)
+                </label>
+                <textarea
+                  id="art-reviewer-notes"
+                  rows={2}
+                  maxLength={3000}
+                  value={reviewerNotes}
+                  onChange={(e) => setReviewerNotes(e.target.value)}
+                  placeholder="Document verified claims, remaining items awaiting official confirmation, etc."
+                  className="w-full border border-slate-300 bg-white p-2.5 text-xs focus:border-navy-900 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="art-correction-note" className="mb-1 block text-xs font-semibold text-slate-800">
+                  Log Correction / Review Note (optional, added to history on save)
+                </label>
+                <input
+                  id="art-correction-note"
+                  type="text"
+                  maxLength={500}
+                  value={correctionNote}
+                  onChange={(e) => setCorrectionNote(e.target.value)}
+                  placeholder="e.g., Updated closing date after confirming on jamb.gov.ng"
+                  className="h-10 w-full border border-slate-300 bg-white px-3 text-xs focus:border-navy-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {initialArticle?.correctionHistory && initialArticle.correctionHistory.length > 0 && (
+              <div className="mt-4 border-t border-emerald-200 pt-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">
+                  Correction &amp; Review History ({initialArticle.correctionHistory.length})
+                </p>
+                <ul className="mt-2 max-h-36 space-y-1.5 overflow-y-auto text-[11px] text-slate-700">
+                  {[...initialArticle.correctionHistory].reverse().map((entry, idx) => (
+                    <li key={`${entry.date}-${idx}`} className="border-l-2 border-navy-900 bg-white px-2.5 py-1.5">
+                      <span className="font-mono font-semibold text-navy-900">{entry.date}</span> ·{' '}
+                      <span className="font-medium">{entry.reviewer}</span>
+                      {entry.nextStatus && (
+                        <span className="ml-1 text-slate-500">[{entry.nextStatus}]</span>
+                      )}
+                      <p className="mt-0.5 break-words">{entry.note}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Action Footer */}

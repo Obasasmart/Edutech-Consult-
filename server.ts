@@ -164,7 +164,7 @@ const STATIC_ROUTE_SEO: Record<string, { title: string; description: string; noi
   },
   '/contact': {
     title: 'Contact Us | Edutech Consult',
-    description: 'Reach the Edutech Consult advisory desks in Lagos and Abuja or message us directly on WhatsApp.',
+    description: 'Reach the Edutech Consult advisory desk by email, contact form, or WhatsApp.',
   },
   '/privacy-policy': {
     title: 'Privacy Policy | Edutech Consult',
@@ -184,10 +184,12 @@ const STATIC_ROUTE_SEO: Record<string, { title: string; description: string; noi
   '/search': {
     title: 'Search Archive | Edutech Consult',
     description: 'Search Edutech Consult articles, admission updates, scholarships, universities, and study resources.',
+    noindex: true,
   },
   '/unsubscribe': {
     title: 'Newsletter Unsubscribe | Edutech Consult',
     description: 'Manage or unsubscribe your email address from the Edutech Consult weekly education briefing.',
+    noindex: true,
   },
   '/admin': {
     title: 'Admin Dashboard | Edutech Consult',
@@ -812,6 +814,14 @@ const RATE_MAX_REQUESTS = 15;
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
+  // Periodically prune expired IP buckets to keep memory bounded
+  if (rateHits.size > 500) {
+    for (const [key, timestamps] of rateHits.entries()) {
+      const fresh = timestamps.filter((t) => now - t < RATE_WINDOW_MS);
+      if (fresh.length === 0) rateHits.delete(key);
+      else rateHits.set(key, fresh);
+    }
+  }
   const hits = (rateHits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
   if (hits.length >= RATE_MAX_REQUESTS) {
     rateHits.set(ip, hits);
@@ -1007,6 +1017,14 @@ async function createServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  // Baseline HTTP security headers (omit X-Frame-Options to remain compatible with embedded previews)
+  app.use((_req: Request, res: Response, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
   // ---------- Paystack Server-Side Config & Verification Helpers ----------
   const processedPaymentRefs = new Set<string>();
   const pendingPaymentIntents = new Map<
@@ -2232,7 +2250,9 @@ async function createServer() {
     const baseUrl = getBaseUrl(req);
     res
       .type('text/plain')
-      .send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /unsubscribe\nSitemap: ${baseUrl}/sitemap.xml\n`);
+      .send(
+        `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /unsubscribe\nSitemap: ${baseUrl}/sitemap.xml\n`
+      );
   });
 
   // Dynamic ads.txt (serves authorized seller record only after valid AdSense Publisher ID is saved)

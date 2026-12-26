@@ -820,7 +820,7 @@ export function ConsultationView({ siteSettings }: { siteSettings?: SiteSettings
       <section ref={formSectionRef} id="admission-request-form" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           {/* Left Security & Process Column */}
-          <div className="space-y-6 lg:col-span-4">
+          <div className="min-w-0 space-y-6 lg:col-span-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-700">How It Works</p>
               <h2 className="mt-2 font-serif text-3xl font-bold text-navy-900">
@@ -867,7 +867,7 @@ export function ConsultationView({ siteSettings }: { siteSettings?: SiteSettings
           </div>
 
           {/* Right Form / Success Card */}
-          <div className="border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-8">
+          <div className="min-w-0 border border-slate-200 bg-white p-5 sm:p-8 lg:col-span-8">
             {result ? (
               <div role="status" className="space-y-6">
                 <div className="border-b border-slate-200 pb-5">

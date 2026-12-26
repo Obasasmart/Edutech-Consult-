@@ -232,7 +232,7 @@ export function InstitutionDirectoryView({
                     value={stateFilter}
                     onChange={(e) => setStateFilter(e.target.value)}
                     aria-label="Filter by state"
-                    className="h-12 border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
+                    className="h-12 w-full max-w-full border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-navy-900 focus:outline-none sm:w-auto"
                   >
                     <option value="All">All States</option>
                     {availableStates.map((st) => (
@@ -457,7 +457,7 @@ export function InstitutionDirectoryView({
           /* ---------------- Admission Updates Tab ---------------- */
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-3 border-b border-slate-200 pb-6 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="relative sm:col-span-2 lg:col-span-2">
+              <div className="relative min-w-0 sm:col-span-2 lg:col-span-2">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                   aria-hidden="true"
@@ -468,7 +468,7 @@ export function InstitutionDirectoryView({
                   onChange={(e) => setUpdateSearch(e.target.value)}
                   placeholder="Search admission notice, institution, keyword..."
                   aria-label="Search admission updates"
-                  className="h-11 w-full border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-navy-900 focus:outline-none"
+                  className="h-11 w-full min-w-0 border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-navy-900 focus:outline-none"
                 />
               </div>
 
@@ -476,7 +476,7 @@ export function InstitutionDirectoryView({
                 value={updateInstFilter}
                 onChange={(e) => setUpdateInstFilter(e.target.value)}
                 aria-label="Filter updates by institution"
-                className="h-11 border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
+                className="h-11 w-full max-w-full border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
               >
                 <option value="All">All Institutions</option>
                 {availableUpdateInstitutions.map(([id, name]) => (
@@ -490,7 +490,7 @@ export function InstitutionDirectoryView({
                 value={updateStateFilter}
                 onChange={(e) => setUpdateStateFilter(e.target.value)}
                 aria-label="Filter updates by state"
-                className="h-11 border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
+                className="h-11 w-full max-w-full border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
               >
                 <option value="All">All States</option>
                 {availableStates.map((st) => (
@@ -504,7 +504,7 @@ export function InstitutionDirectoryView({
                 value={updateYearFilter}
                 onChange={(e) => setUpdateYearFilter(e.target.value)}
                 aria-label="Filter updates by admission year"
-                className="h-11 border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
+                className="h-11 w-full max-w-full border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
               >
                 <option value="All">All Years</option>
                 {availableUpdateYears.map((yr) => (

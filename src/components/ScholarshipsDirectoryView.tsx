@@ -181,7 +181,7 @@ export function ScholarshipsDirectoryView({
                 value={fundingFilter}
                 onChange={(e) => setFundingFilter(e.target.value as 'All' | ScholarshipFundingType)}
                 aria-label="Filter by funding type"
-                className="h-12 border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
+                className="h-12 w-full max-w-full border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-navy-900 focus:outline-none sm:w-auto"
               >
                 <option value="All">All Funding Types</option>
                 {SCHOLARSHIP_FUNDING_TYPES.map((f) => (
@@ -195,7 +195,7 @@ export function ScholarshipsDirectoryView({
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as 'All' | ScholarshipCategory)}
                 aria-label="Filter by scholarship category"
-                className="h-12 border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-navy-900 focus:outline-none"
+                className="h-12 w-full max-w-full border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-navy-900 focus:outline-none sm:w-auto"
               >
                 <option value="All">All Categories</option>
                 {SCHOLARSHIP_CATEGORIES.map((cat) => (

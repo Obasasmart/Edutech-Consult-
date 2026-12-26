@@ -236,22 +236,22 @@ export function ScholarshipsHubView({
         <div className="divide-y divide-slate-200 border-y border-slate-200">
           {filtered.map((item) => (
             <div key={item.id} className="grid grid-cols-1 gap-4 py-6 lg:grid-cols-12 lg:items-center">
-              <div className="lg:col-span-7">
+              <div className="min-w-0 lg:col-span-7">
                 <p className="text-xs font-semibold text-gold-700">
                   {item.level} · {item.region} · {item.provider}
                 </p>
-                <h2 className="mt-1 font-serif text-2xl font-bold text-navy-900">{item.title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">{item.eligibilitySummary}</p>
+                <h2 className="mt-1 break-words font-serif text-2xl font-bold text-navy-900">{item.title}</h2>
+                <p className="mt-2 break-words text-sm leading-relaxed text-slate-700">{item.eligibilitySummary}</p>
               </div>
-              <div className="flex flex-col justify-between gap-2 text-xs text-slate-600 lg:col-span-3">
-                <p>
+              <div className="flex min-w-0 flex-col justify-between gap-2 text-xs text-slate-600 lg:col-span-3">
+                <p className="break-words">
                   <span className="font-semibold text-navy-900">Coverage:</span> {item.coverage}
                 </p>
                 <p className="tabular-nums">
                   <span className="font-semibold text-navy-900">Cycle:</span> {item.deadlineLabel}
                 </p>
               </div>
-              <div className="lg:col-span-2 lg:text-right">
+              <div className="min-w-0 lg:col-span-2 lg:text-right">
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'article', slug: item.articleSlug })}
@@ -452,7 +452,7 @@ export function UniversitiesHubView({
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-slate-200">
+        <div className="w-full min-w-0 max-w-full overflow-x-auto border border-slate-200">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">
@@ -527,7 +527,7 @@ export function AboutView({ onNavigate }: { onNavigate: (next: RouteState) => vo
       />
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <h2 className="font-serif text-3xl font-bold text-navy-900">Our Editorial Standard</h2>
             <p className="mt-4 text-base leading-relaxed text-slate-700">
               Every academic season, thousands of Nigerian candidates lose admission opportunities due to rushed social
@@ -607,7 +607,7 @@ export function AboutView({ onNavigate }: { onNavigate: (next: RouteState) => vo
             </div>
           </div>
 
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <MediaFrame
               src={BRAND_IMAGES.universitySenate}
               alt="Stately modern Nigerian university senate building courtyard in sunlight"
@@ -644,7 +644,7 @@ export function ContactView({ siteSettings }: { siteSettings?: SiteSettings }) {
 
   const contactEmail = siteSettings?.contactEmail || 'advisory@edutechconsult.ng';
   const waNumber = siteSettings?.whatsappNumber || WHATSAPP_DISPLAY_NUMBER;
-  const officeLocations = siteSettings?.officeLocations || 'Victoria Island, Lagos · Wuse II, Abuja';
+  const officeLocations = siteSettings?.officeLocations || 'Online Student Advisory Desk (Nigeria)';
   const officeHours = siteSettings?.officeHours || 'Mon–Sat, 8:30am – 6:00pm WAT';
 
   const handleSubmit = async (e: FormEvent) => {
@@ -683,21 +683,21 @@ export function ContactView({ siteSettings }: { siteSettings?: SiteSettings }) {
       />
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-5">
+          <div className="min-w-0 space-y-8 lg:col-span-5">
             <div>
               <h2 className="font-serif text-2xl font-bold text-navy-900">Advisory Offices</h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-700">{officeLocations}</p>
+              <p className="mt-3 break-words text-sm leading-relaxed text-slate-700">{officeLocations}</p>
               <p className="mt-2 text-sm tabular-nums text-slate-600">{officeHours}</p>
             </div>
             <div className="border-t border-slate-200 pt-6">
               <h3 className="text-sm font-semibold text-navy-900">Direct Channels</h3>
-              <p className="mt-2 text-sm text-slate-700">
+              <p className="mt-2 break-words text-sm text-slate-700">
                 Email:{' '}
-                <a href={`mailto:${contactEmail}`} className="font-semibold text-navy-900 underline">
+                <a href={`mailto:${contactEmail}`} className="break-all font-semibold text-navy-900 underline">
                   {contactEmail}
                 </a>
               </p>
-              <p className="mt-1.5 text-sm text-slate-700">
+              <p className="mt-1.5 break-words text-sm text-slate-700">
                 WhatsApp: <span className="font-semibold tabular-nums text-navy-900">{waNumber}</span>
               </p>
               <a
@@ -712,7 +712,7 @@ export function ContactView({ siteSettings }: { siteSettings?: SiteSettings }) {
             </div>
           </div>
 
-          <div className="border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-7">
+          <div className="min-w-0 border border-slate-200 bg-white p-5 sm:p-8 lg:col-span-7">
             <h2 className="font-serif text-2xl font-bold text-navy-900">Send an Enquiry</h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               Enquiries submitted here are saved securely for review by the Edutech Consult advisory team.
@@ -1218,7 +1218,7 @@ export function CategoryDirectoryPage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <nav
             aria-label="Browse article categories"
-            className="flex gap-6 overflow-x-auto py-3.5 text-sm"
+            className="flex max-w-full gap-6 overflow-x-auto py-3.5 text-sm"
           >
             {CATEGORY_DIRECTORY.map((item) => {
               const active = item.slug === categoryMeta.slug;

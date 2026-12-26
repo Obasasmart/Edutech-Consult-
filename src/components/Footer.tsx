@@ -19,7 +19,7 @@ export function Footer({ onNavigate, siteSettings, onOpenCookiePreferences }: Fo
   const waNumber = siteSettings?.whatsappNumber || WHATSAPP_DISPLAY_NUMBER;
   const waMessage =
     siteSettings?.whatsappDefaultMessage || 'Hello Edutech Consult, I would like admission guidance.';
-  const officeLocations = siteSettings?.officeLocations || 'Victoria Island, Lagos · Wuse II, Abuja';
+  const officeLocations = siteSettings?.officeLocations || 'Online Student Advisory Desk (Nigeria)';
   const officeHours = siteSettings?.officeHours || 'Mon–Sat, 8:30am – 6:00pm WAT';
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, page: RouteState['page']) => {
@@ -141,16 +141,16 @@ export function Footer({ onNavigate, siteSettings, onOpenCookiePreferences }: Fo
                 <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
                   Student Support Desk
                 </p>
-                <p className="mt-2">
+                <p className="mt-2 break-words">
                   Email:{' '}
                   <a
                     href={`mailto:${email}`}
-                    className="text-white underline decoration-gold-500/70 underline-offset-4 transition-colors hover:text-gold-400"
+                    className="break-all text-white underline decoration-gold-500/70 underline-offset-4 transition-colors hover:text-gold-400"
                   >
                     {email}
                   </a>
                 </p>
-                <p className="mt-2">
+                <p className="mt-2 break-words">
                   WhatsApp Support:{' '}
                   <a
                     href={buildWhatsappLink(waNumber, waMessage)}

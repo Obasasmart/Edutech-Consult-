@@ -1184,7 +1184,7 @@ export function InstitutionsManagementPanel({
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 bg-white">
+          <div className="w-full min-w-0 max-w-full overflow-x-auto border border-slate-200 bg-white">
             <table className="w-full min-w-[820px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">
@@ -1498,7 +1498,7 @@ export function InstitutionsManagementPanel({
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 bg-white">
+          <div className="w-full min-w-0 max-w-full overflow-x-auto border border-slate-200 bg-white">
             <table className="w-full min-w-[780px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">
@@ -1847,7 +1847,7 @@ export function InstitutionsManagementPanel({
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 bg-white">
+          <div className="w-full min-w-0 max-w-full overflow-x-auto border border-slate-200 bg-white">
             <table className="w-full min-w-[840px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">

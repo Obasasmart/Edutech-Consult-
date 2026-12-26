@@ -21,6 +21,7 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Trash2,
   Upload,
   X,
@@ -49,9 +50,11 @@ import {
   listAllInstitutionsAdmin,
   listAllScholarshipsAdmin,
   listAllServicesAdmin,
+  listEditorialAuditLogs,
   listEnquiries,
   listNewsletterSubscribers,
   listPaymentRecords,
+  logEditorialAuditEvent,
   saveAd,
   saveAnnouncement,
   saveFounderProfile,
@@ -73,6 +76,7 @@ import {
   ArticleCategory,
   ArticleStatus,
   DirectoryInstitution,
+  EditorialAuditLog,
   EnquiryStatus,
   FounderProfile,
   InstitutionAdmissionUpdate,
@@ -91,15 +95,21 @@ import { BRAND_LOGO_MARK, buildWhatsappLink, formatEditorialDate } from '../../u
 import { AnimatedCounter } from '../MotionPrimitives';
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel';
 import { ArticleEditorModal } from './ArticleEditorModal';
+import { ContentPack2027Panel } from './ContentPack2027Panel';
 import { ExamResultsManagementPanel } from './ExamResultsManagementPanel';
 import { InstitutionsManagementPanel } from './InstitutionsManagementPanel';
 import { PaymentsPanel } from './PaymentsPanel';
 import { ScholarshipsManagementPanel } from './ScholarshipsManagementPanel';
 import { ServicesManagementPanel } from './ServicesManagementPanel';
+import {
+  getEffectiveEditorialStatus,
+  VerificationDashboardPanel,
+} from './VerificationDashboardPanel';
 
 type AdminSection =
   | { view: 'overview' }
   | { view: 'articles' }
+  | { view: 'verification' }
   | { view: 'results_exams' }
   | { view: 'scholarships' }
   | { view: 'institutions' }
@@ -125,6 +135,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [articles, setArticles] = useState<Article[]>([]);
+  const [auditLogs, setAuditLogs] = useState<EditorialAuditLog[]>([]);
   const [scholarships, setScholarships] = useState<Scholarship[]>([]);
   const [directoryInstitutions, setDirectoryInstitutions] = useState<DirectoryInstitution[]>([]);
   const [institutionCourses, setInstitutionCourses] = useState<InstitutionCourse[]>([]);
@@ -242,6 +253,9 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
       setAds(adList);
       setSettings(siteCfg);
       setFounderForm(founderCfg);
+      listEditorialAuditLogs()
+        .then(setAuditLogs)
+        .catch(() => setAuditLogs([]));
       fetch('/api/newsletter/status')
         .then((r) => r.json())
         .then((d: { brevoConfigured?: boolean }) => setBrevoConfigured(Boolean(d.brevoConfigured)))
@@ -275,6 +289,10 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
       pendingRequests: admissionRequests.filter((r) => r.status === 'pending').length,
       paidServices: services.filter((s) => s.active).length,
       successfulPayments: payments.filter((p) => p.status === 'success').length,
+      needsVerification: articles.filter((a) => {
+        const st = getEffectiveEditorialStatus(a);
+        return st === 'Unverified' || st === 'Under Review' || st === 'Needs Correction';
+      }).length,
     };
   }, [articles, scholarships, directoryInstitutions, enquiries, admissionRequests, services, payments]);
 
@@ -342,11 +360,53 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
 
   const handleSaveArticle = async (payload: ArticleWritePayload, existingId?: string) => {
     if (!user) throw new Error('You must be signed in as admin.');
+    const actorEmail = user.email || 'admin';
     if (existingId) {
+      const prev = articles.find((a) => a.id === existingId);
       await updateArticle(existingId, payload, user.uid);
+      const action =
+        prev?.status !== 'Published' && payload.status === 'Published'
+          ? 'published'
+          : prev?.status === 'Published' && payload.status !== 'Published'
+            ? 'unpublished'
+            : payload.editorialStatus === 'Verified' && prev?.editorialStatus !== 'Verified'
+              ? 'verified'
+              : payload.editorialStatus === 'Approved for Publication' &&
+                  prev?.editorialStatus !== 'Approved for Publication'
+                ? 'approved'
+                : payload.editorialStatus === 'Needs Correction' &&
+                    prev?.editorialStatus !== 'Needs Correction'
+                  ? 'correction_logged'
+                  : payload.editorialStatus === 'Expired or Outdated' &&
+                      prev?.editorialStatus !== 'Expired or Outdated'
+                    ? 'expired_marked'
+                    : 'updated';
+      await logEditorialAuditEvent({
+        articleId: existingId,
+        articleTitle: payload.title,
+        articleSlug: payload.slug,
+        action,
+        actorEmail,
+        actorUid: user.uid,
+        previousStatus: prev ? getEffectiveEditorialStatus(prev) : undefined,
+        nextStatus: payload.editorialStatus || (payload.status === 'Published' ? 'Published' : 'Unverified'),
+        previousPublicationStatus: prev?.status,
+        nextPublicationStatus: payload.status,
+        note: payload.correctionHistory?.[payload.correctionHistory.length - 1]?.note,
+      });
       notify('success', 'Article updated in Firestore.');
     } else {
-      await createArticle(payload, user.uid);
+      const newId = await createArticle(payload, user.uid);
+      await logEditorialAuditEvent({
+        articleId: newId,
+        articleTitle: payload.title,
+        articleSlug: payload.slug,
+        action: payload.status === 'Published' ? 'published' : 'created',
+        actorEmail,
+        actorUid: user.uid,
+        nextStatus: payload.editorialStatus || (payload.status === 'Published' ? 'Published' : 'Unverified'),
+        nextPublicationStatus: payload.status,
+      });
       notify('success', payload.status === 'Published' ? 'Article published.' : 'Draft saved.');
     }
     await refreshAll();
@@ -357,6 +417,18 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
     if (!window.confirm(`Delete "${art.title}" permanently?`)) return;
     try {
       await deleteArticle(art.id);
+      if (user) {
+        await logEditorialAuditEvent({
+          articleId: art.id,
+          articleTitle: art.title,
+          articleSlug: art.slug,
+          action: 'deleted',
+          actorEmail: user.email || 'admin',
+          actorUid: user.uid,
+          previousStatus: getEffectiveEditorialStatus(art),
+          previousPublicationStatus: art.status,
+        });
+      }
       notify('success', 'Article deleted.');
       await refreshAll();
       await onContentChanged();
@@ -368,7 +440,24 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
   const handleToggleArticleStatus = async (art: Article) => {
     if (!user) return;
     const nextStatus: ArticleStatus = art.status === 'Published' ? 'Draft' : 'Published';
+    const currentEditorial = getEffectiveEditorialStatus(art);
+    if (
+      nextStatus === 'Published' &&
+      (currentEditorial === 'Unverified' ||
+        currentEditorial === 'Under Review' ||
+        currentEditorial === 'Needs Correction' ||
+        currentEditorial === 'Expired or Outdated')
+    ) {
+      notify(
+        'error',
+        `Verify "${art.title}" in the editor first (current status: ${currentEditorial}).`
+      );
+      setEditingArticle(art);
+      setEditorOpen(true);
+      return;
+    }
     try {
+      const nextEditorialStatus = nextStatus === 'Published' ? 'Published' : 'Under Review';
       await updateArticle(
         art.id,
         {
@@ -397,9 +486,28 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
           announcementType: art.announcementType || '',
           verificationStatus: art.verificationStatus || '',
           expired: Boolean(art.expired),
+          editorialStatus: nextEditorialStatus,
+          originalSourceName: art.originalSourceName || '',
+          lastVerifiedDate: art.lastVerifiedDate || '',
+          nextReviewDate: art.nextReviewDate || '',
+          reviewerIdentity: art.reviewerIdentity || user.email || '',
+          reviewerNotes: art.reviewerNotes || '',
+          correctionHistory: art.correctionHistory || [],
         },
         user.uid
       );
+      await logEditorialAuditEvent({
+        articleId: art.id,
+        articleTitle: art.title,
+        articleSlug: art.slug,
+        action: nextStatus === 'Published' ? 'published' : 'unpublished',
+        actorEmail: user.email || 'admin',
+        actorUid: user.uid,
+        previousStatus: currentEditorial,
+        nextStatus: nextEditorialStatus,
+        previousPublicationStatus: art.status,
+        nextPublicationStatus: nextStatus,
+      });
       notify('success', `Article moved to ${nextStatus}.`);
       await refreshAll();
       await onContentChanged();
@@ -612,8 +720,10 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
       ? 'Dashboard Overview'
       : section.view === 'articles'
         ? 'All Articles'
-        : section.view === 'results_exams'
-          ? 'Results & Exams'
+        : section.view === 'verification'
+          ? 'Content Verification & Audit'
+          : section.view === 'results_exams'
+            ? 'Results & Exams'
           : section.view === 'scholarships'
           ? 'Scholarships Management'
           : section.view === 'institutions'
@@ -687,6 +797,27 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
               All Articles
             </span>
             <span className="font-mono text-xs tabular-nums text-slate-400">{articles.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectNav({ view: 'verification' })}
+            className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors ${
+              section.view === 'verification'
+                ? 'bg-navy-800 font-semibold text-white'
+                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-gold-400" aria-hidden="true" />
+              Verification
+            </span>
+            {stats.needsVerification > 0 ? (
+              <span className="bg-amber-500 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-navy-950">
+                {stats.needsVerification}
+              </span>
+            ) : (
+              <span className="font-mono text-xs tabular-nums text-slate-400">0</span>
+            )}
           </button>
           <button
             type="button"
@@ -915,19 +1046,19 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin menu"
-              className="p-2 text-navy-900 hover:bg-slate-100 lg:hidden"
+              className="shrink-0 p-2 text-navy-900 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <p className="truncate text-xs text-slate-500">Admin Console / {currentHeading}</p>
-              <h1 className="truncate font-serif text-lg font-bold text-navy-900">{currentHeading}</h1>
+              <p className="hidden truncate text-xs text-slate-500 sm:block">Admin Console / {currentHeading}</p>
+              <h1 className="truncate font-serif text-base font-bold text-navy-900 sm:text-lg">{currentHeading}</h1>
             </div>
           </div>
 
@@ -937,14 +1068,15 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
               setEditingArticle(null);
               setEditorOpen(true);
             }}
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap bg-navy-900 px-4 py-2 text-xs font-semibold text-white hover:bg-navy-800"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap bg-navy-900 px-3 py-2 text-xs font-semibold text-white hover:bg-navy-800 sm:min-h-[40px] sm:gap-1.5 sm:px-4"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            New Article
+            <span>New</span>
+            <span className="hidden sm:inline">Article</span>
           </button>
         </header>
 
-        <div className="flex-1 p-4 sm:p-6 lg:p-8">
+        <div className="w-full min-w-0 flex-1 p-3 sm:p-6 lg:p-8">
           {toast && (
             <div
               role="status"
@@ -1101,7 +1233,17 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
               </div>
             </div>
           ) : section.view === 'articles' || section.view === 'category' ? (
-            <div className="space-y-4">
+            <div className="w-full min-w-0 space-y-4">
+              {section.view === 'articles' && user && (
+                <ContentPack2027Panel
+                  articles={articles}
+                  authorUid={user.uid}
+                  onImported={async () => {
+                    await refreshAll();
+                  }}
+                  onNotify={notify}
+                />
+              )}
               <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
                 <div className="flex flex-wrap items-center gap-2">
                   {(['All', 'Published', 'Draft', 'Scheduled'] as const).map((status) => (
@@ -1147,7 +1289,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                 </div>
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 bg-white">
+              <div className="w-full min-w-0 max-w-full overflow-x-auto border border-slate-200 bg-white">
                 <table className="w-full min-w-[780px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">
@@ -1234,11 +1376,24 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                 </table>
               </div>
             </div>
+          ) : section.view === 'verification' ? (
+            <VerificationDashboardPanel
+              articles={articles}
+              auditLogs={auditLogs}
+              onEditArticle={(art) => {
+                setEditingArticle(art);
+                setEditorOpen(true);
+              }}
+            />
           ) : section.view === 'results_exams' ? (
             <ExamResultsManagementPanel
               articles={articles}
+              authorUid={user?.uid || ''}
               onSaveArticle={handleSaveArticle}
               onDeleteArticle={handleDeleteArticle}
+              onImported={async () => {
+                await refreshAll();
+              }}
               onNotify={notify}
               onNavigate={onNavigate}
             />
@@ -1278,7 +1433,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
             />
           ) : section.view === 'enquiries' ? (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-              <div className="space-y-4 xl:col-span-7">
+              <div className="min-w-0 space-y-4 xl:col-span-7">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div className="flex flex-wrap gap-2">
                     {(['All', 'New', 'In Review', 'Resolved'] as const).map((st) => (
@@ -1334,7 +1489,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                 </div>
               </div>
 
-              <div className="xl:col-span-5">
+              <div className="min-w-0 xl:col-span-5">
                 {selectedEnquiry ? (
                   <div className="border border-slate-200 bg-white p-6">
                     <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
@@ -1533,7 +1688,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
 
               {websiteTab === 'announcements' && (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  <form onSubmit={handleAddAnnouncement} className="space-y-4 border border-slate-200 bg-white p-6 lg:col-span-5">
+                  <form onSubmit={handleAddAnnouncement} className="min-w-0 space-y-4 border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-5">
                     <h2 className="font-serif text-xl font-bold text-navy-900">New Announcement</h2>
                     <input
                       required
@@ -1583,7 +1738,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                     </button>
                   </form>
 
-                  <div className="divide-y divide-slate-200 border border-slate-200 bg-white lg:col-span-7">
+                  <div className="min-w-0 divide-y divide-slate-200 border border-slate-200 bg-white lg:col-span-7">
                     {announcements.map((ann) => (
                       <div key={ann.id} className="flex items-start justify-between gap-4 p-5">
                         <div>
@@ -1734,7 +1889,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                         <p className="font-semibold text-navy-900">
                           Generated <span className="font-mono">/ads.txt</span> output:
                         </p>
-                        <pre className="mt-1 overflow-x-auto border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-800">
+                        <pre className="mt-1 max-w-full overflow-x-auto whitespace-pre-wrap break-all border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-800">
                           {buildAdsTxtContent(settings.adsensePublisherId).trim()}
                         </pre>
                       </div>
@@ -1754,7 +1909,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                   </form>
 
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <form onSubmit={handleAddAd} className="space-y-4 border border-slate-200 bg-white p-6 lg:col-span-5">
+                    <form onSubmit={handleAddAd} className="min-w-0 space-y-4 border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-5">
                       <h2 className="font-serif text-xl font-bold text-navy-900">Add Direct Sponsored Slot</h2>
                       <p className="text-xs text-slate-600">
                         Optional direct sponsor banners (only render when real sponsor image/link is active; clearly labeled Sponsored).
@@ -1809,7 +1964,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                     </button>
                   </form>
 
-                  <div className="divide-y divide-slate-200 border border-slate-200 bg-white lg:col-span-7">
+                  <div className="min-w-0 divide-y divide-slate-200 border border-slate-200 bg-white lg:col-span-7">
                     {ads.map((ad) => (
                       <div key={ad.id} className="flex items-start justify-between gap-4 p-5">
                         <div>
@@ -2207,7 +2362,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
                 </select>
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 bg-white">
+              <div className="w-full min-w-0 max-w-full overflow-x-auto border border-slate-200 bg-white">
                 <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">
@@ -2270,6 +2425,7 @@ export function AdminDashboardShell({ onNavigate, onContentChanged }: AdminDashb
         <ArticleEditorModal
           initialArticle={editingArticle}
           defaultCategory={section.view === 'category' ? section.category : 'Admission Updates'}
+          reviewerEmail={user?.email || ''}
           onClose={() => setEditorOpen(false)}
           onSave={handleSaveArticle}
         />

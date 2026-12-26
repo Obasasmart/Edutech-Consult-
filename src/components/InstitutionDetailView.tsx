@@ -195,7 +195,7 @@ export function InstitutionDetailView({
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           {/* Main Left Column */}
-          <div className="space-y-10 lg:col-span-8">
+          <div className="min-w-0 space-y-10 lg:col-span-8">
             {/* Overview */}
             <section>
               <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
@@ -203,7 +203,7 @@ export function InstitutionDetailView({
               </h2>
               <div className="mt-4">
                 {institution.overview ? (
-                  <p className="whitespace-pre-line text-base leading-relaxed text-slate-800">
+                  <p className="whitespace-pre-line break-words text-base leading-relaxed text-slate-800">
                     {institution.overview}
                   </p>
                 ) : (
@@ -274,9 +274,9 @@ export function InstitutionDetailView({
                           </span>
                         </div>
                       </div>
-                      <h3 className="mt-2 font-serif text-xl font-bold text-navy-900">{u.title}</h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{u.summary}</p>
-                      <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                      <h3 className="mt-2 break-words font-serif text-xl font-bold text-navy-900">{u.title}</h3>
+                      <p className="mt-1.5 break-words text-sm leading-relaxed text-slate-700">{u.summary}</p>
+                      <div className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">
                         {u.details}
                       </div>
                       {(u.openingDate || u.deadline) && (
@@ -315,7 +315,7 @@ export function InstitutionDetailView({
                   </h3>
                   <div className="mt-2">
                     {institution.jambRequirement ? (
-                      <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800">
+                      <p className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-800">
                         {institution.jambRequirement}
                       </p>
                     ) : (
@@ -330,7 +330,7 @@ export function InstitutionDetailView({
                   </h3>
                   <div className="mt-2">
                     {institution.oLevelRequirement ? (
-                      <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800">
+                      <p className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-800">
                         {institution.oLevelRequirement}
                       </p>
                     ) : (
@@ -344,7 +344,7 @@ export function InstitutionDetailView({
                 <h3 className="font-serif text-lg font-bold text-navy-900">General Admission Criteria</h3>
                 <div className="mt-2">
                   {institution.admissionRequirements ? (
-                    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800 sm:text-base">
+                    <p className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-800 sm:text-base">
                       {institution.admissionRequirements}
                     </p>
                   ) : (
@@ -357,7 +357,7 @@ export function InstitutionDetailView({
                 <h3 className="font-serif text-lg font-bold text-navy-900">Post-UTME Screening Information</h3>
                 <div className="mt-2">
                   {institution.postUtmeInfo ? (
-                    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800 sm:text-base">
+                    <p className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-800 sm:text-base">
                       {institution.postUtmeInfo}
                     </p>
                   ) : (
@@ -395,7 +395,7 @@ export function InstitutionDetailView({
               ) : filteredCourses.length === 0 ? (
                 <p className="mt-4 text-sm text-slate-600">No courses match “{courseSearch}”.</p>
               ) : (
-                <div className="mt-4 overflow-x-auto border border-slate-200">
+                <div className="mt-4 w-full min-w-0 max-w-full overflow-x-auto border border-slate-200">
                   <table className="w-full min-w-[600px] border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">
@@ -456,7 +456,7 @@ export function InstitutionDetailView({
           </div>
 
           {/* Sticky Right Sidebar */}
-          <aside className="space-y-6 lg:col-span-4">
+          <aside className="min-w-0 space-y-6 lg:col-span-4">
             <div className="border border-slate-200 bg-slate-50 p-6 lg:sticky lg:top-24">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
                 Key Dates &amp; Official Links

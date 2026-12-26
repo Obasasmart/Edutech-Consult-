@@ -208,7 +208,7 @@ export function AdmissionRequestsPanel({
 
       {/* Master-Detail Requests Grid */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-6">
+        <div className="min-w-0 xl:col-span-6">
           <div className="divide-y divide-slate-200 border border-slate-200 bg-white">
             {filtered.map((req) => {
               const isSelected = selected?.id === req.id;
@@ -251,7 +251,7 @@ export function AdmissionRequestsPanel({
           </div>
         </div>
 
-        <div className="xl:col-span-6">
+        <div className="min-w-0 xl:col-span-6">
           {selected ? (
             <div className="border border-slate-200 bg-white p-6">
               <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
@@ -343,7 +343,7 @@ export function AdmissionRequestsPanel({
               {selected.additionalInfo && (
                 <div className="mt-4">
                   <p className="mb-1 text-xs font-semibold text-slate-800">Student Enquiry Details</p>
-                  <div className="whitespace-pre-wrap border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
+                  <div className="whitespace-pre-wrap break-words border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
                     {selected.additionalInfo}
                   </div>
                 </div>

@@ -148,7 +148,7 @@ export function ExamDetailView({ exam, articles, onNavigate }: ExamDetailViewPro
       {/* Main Content Grid */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8">
         {/* Primary Column */}
-        <div className="space-y-12 lg:col-span-8">
+        <div className="min-w-0 space-y-12 lg:col-span-8">
           {/* Verified Official Links */}
           <section>
             <h2 className="border-b border-navy-900 pb-2 font-serif text-2xl font-bold text-navy-900">
@@ -164,13 +164,13 @@ export function ExamDetailView({ exam, articles, onNavigate }: ExamDetailViewPro
                     rel="noopener noreferrer"
                     className="group flex flex-col justify-between border border-slate-200 bg-navy-50/50 p-4 transition-colors hover:border-navy-900 hover:bg-navy-50"
                   >
-                    <div>
-                      <p className="flex items-center justify-between gap-2 text-sm font-bold text-navy-900">
-                        <span>{link.label}</span>
-                        <ExternalLink className="h-4 w-4 shrink-0 text-gold-700" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="flex items-start justify-between gap-2 text-sm font-bold text-navy-900">
+                        <span className="min-w-0 break-words">{link.label}</span>
+                        <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-gold-700" aria-hidden="true" />
                       </p>
-                      <p className="mt-1 font-mono text-[11px] text-slate-600">{link.url}</p>
-                      <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                      <p className="mt-1 break-all font-mono text-[11px] text-slate-600">{link.url}</p>
+                      <p className="mt-2 break-words text-xs leading-relaxed text-slate-700">
                         {link.description}
                       </p>
                     </div>
@@ -276,10 +276,10 @@ export function ExamDetailView({ exam, articles, onNavigate }: ExamDetailViewPro
                             href={art.officialReference.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-medium text-navy-900 hover:underline"
+                            className="inline-flex max-w-full items-start gap-1 break-words font-medium text-navy-900 hover:underline"
                           >
-                            {art.officialReference.label || 'Official source'}
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <span className="min-w-0 break-words">{art.officialReference.label || 'Official source'}</span>
+                            <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
                           </a>
                         )}
                       </div>
@@ -381,7 +381,7 @@ export function ExamDetailView({ exam, articles, onNavigate }: ExamDetailViewPro
         </div>
 
         {/* Sidebar */}
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
           <div className="bg-navy-900 p-6 text-white">
             <p className="text-xs font-semibold uppercase tracking-wider text-gold-400">
               Admission Support

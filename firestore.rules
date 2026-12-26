@@ -101,6 +101,8 @@ service cloud.firestore {
           'imageCaption', 'institution', 'deadline', 'bodyContent',
           'officialUrl', 'officialLabel',
           'examBoard', 'announcementType', 'verificationStatus', 'expired',
+          'editorialStatus', 'originalSourceName', 'lastVerifiedDate',
+          'nextReviewDate', 'reviewerIdentity', 'reviewerNotes', 'correctionHistory',
           'createdAt', 'updatedAt'
         ]) &&
         data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
@@ -129,8 +131,42 @@ service cloud.firestore {
         (!( 'announcementType' in data ) || (data.announcementType is string && (data.announcementType == '' || data.announcementType in ['Result Release', 'Registration Notice', 'Timetable Update', 'Postponement', 'Official Notice', 'Result-Checking Guide', 'General Update']))) &&
         (!( 'verificationStatus' in data ) || (data.verificationStatus is string && (data.verificationStatus == '' || data.verificationStatus in ['Confirmed', 'Unverified Report']))) &&
         (!( 'expired' in data ) || data.expired is bool) &&
+        (!( 'editorialStatus' in data ) || (data.editorialStatus is string && (data.editorialStatus == '' || data.editorialStatus in ['Unverified', 'Under Review', 'Verified', 'Approved for Publication', 'Published', 'Needs Correction', 'Expired or Outdated']))) &&
+        isValidOptionalString(data, 'originalSourceName', 180) &&
+        isValidOptionalString(data, 'lastVerifiedDate', 32) &&
+        isValidOptionalString(data, 'nextReviewDate', 32) &&
+        isValidOptionalString(data, 'reviewerIdentity', 120) &&
+        isValidOptionalString(data, 'reviewerNotes', 3000) &&
+        (!( 'correctionHistory' in data ) || (data.correctionHistory is list && data.correctionHistory.size() <= 20)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidEditorialAuditLog(data) {
+      return data.keys().hasAll([
+          'articleId', 'articleTitle', 'action', 'actorEmail', 'actorUid', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'articleId', 'articleTitle', 'articleSlug', 'action', 'actorEmail', 'actorUid',
+          'previousStatus', 'nextStatus', 'previousPublicationStatus', 'nextPublicationStatus',
+          'note', 'createdAt'
+        ]) &&
+        data.articleId is string && data.articleId.size() >= 1 && data.articleId.size() <= 128 &&
+        data.articleTitle is string && data.articleTitle.size() >= 1 && data.articleTitle.size() <= 180 &&
+        isValidOptionalString(data, 'articleSlug', 160) &&
+        data.action in [
+          'created', 'updated', 'status_changed', 'verified', 'approved',
+          'published', 'unpublished', 'correction_logged', 'expired_marked',
+          'draft_pack_imported', 'deleted'
+        ] &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        isValidOptionalString(data, 'previousStatus', 40) &&
+        isValidOptionalString(data, 'nextStatus', 40) &&
+        isValidOptionalString(data, 'previousPublicationStatus', 40) &&
+        isValidOptionalString(data, 'nextPublicationStatus', 40) &&
+        isValidOptionalString(data, 'note', 600) &&
+        data.createdAt is timestamp;
     }
 
     function isValidEnquiry(data) {
@@ -416,9 +452,24 @@ service cloud.firestore {
           'imageCaption', 'institution', 'deadline', 'bodyContent',
           'officialUrl', 'officialLabel',
           'examBoard', 'announcementType', 'verificationStatus', 'expired',
+          'editorialStatus', 'originalSourceName', 'lastVerifiedDate',
+          'nextReviewDate', 'reviewerIdentity', 'reviewerNotes', 'correctionHistory',
           'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    // 2b. Immutable Editorial Verification Audit Logs (Admin-only create/read; never editable/deletable)
+    match /editorial_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidEditorialAuditLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
     }
 
     // 3. Student Enquiries (PII isolated: public write-only create, admin read/manage)

@@ -22,11 +22,14 @@ import {
 import { ArticleWritePayload } from '../../services/firestoreService';
 import { formatEditorialDate } from '../../utils/seo';
 import { ArticleEditorModal } from './ArticleEditorModal';
+import { ContentPack2027Panel } from './ContentPack2027Panel';
 
 interface ExamResultsManagementPanelProps {
   articles: Article[];
+  authorUid?: string;
   onSaveArticle: (payload: ArticleWritePayload, existingId?: string) => Promise<void>;
   onDeleteArticle: (art: Article) => Promise<void>;
+  onImported?: () => Promise<void>;
   onNotify: (type: 'success' | 'error', text: string) => void;
   onNavigate: (next: RouteState) => void;
 }
@@ -67,8 +70,10 @@ function buildPayloadFromArticle(
 
 export function ExamResultsManagementPanel({
   articles,
+  authorUid = '',
   onSaveArticle,
   onDeleteArticle,
+  onImported,
   onNotify,
   onNavigate,
 }: ExamResultsManagementPanelProps) {
@@ -138,11 +143,11 @@ export function ExamResultsManagementPanel({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       {/* Header & Quick Create */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs text-slate-600">
+        <div className="min-w-0">
+          <p className="break-words text-xs text-slate-600">
             Reuses the main <span className="font-mono">articles</span> CMS collection with examination board tags, confirmation badges, and expiry control.
           </p>
         </div>
@@ -158,6 +163,15 @@ export function ExamResultsManagementPanel({
           New Exam Update
         </button>
       </div>
+
+      {authorUid && onImported && (
+        <ContentPack2027Panel
+          articles={articles}
+          authorUid={authorUid}
+          onImported={onImported}
+          onNotify={onNotify}
+        />
+      )}
 
       {/* Metrics Strip */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
@@ -261,7 +275,7 @@ export function ExamResultsManagementPanel({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto border border-slate-200 bg-white">
+      <div className="w-full min-w-0 max-w-full overflow-x-auto border border-slate-200 bg-white">
         <table className="w-full min-w-[860px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-navy-50 text-xs font-semibold text-navy-900">

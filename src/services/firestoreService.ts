@@ -52,6 +52,11 @@ import {
   ScholarshipFundingType,
   ScholarshipStatus,
   ScholarshipStudyLevel,
+  CorrectionHistoryEntry,
+  EDITORIAL_VERIFICATION_STATUSES,
+  EditorialAuditAction,
+  EditorialAuditLog,
+  EditorialVerificationStatus,
   SiteSettings,
   StudentEnquiry,
   VerificationStatus,
@@ -83,6 +88,13 @@ export interface ArticleWritePayload {
   announcementType?: ExamAnnouncementType | '';
   verificationStatus?: ExamVerificationStatus | '';
   expired?: boolean;
+  editorialStatus?: EditorialVerificationStatus;
+  originalSourceName?: string;
+  lastVerifiedDate?: string;
+  nextReviewDate?: string;
+  reviewerIdentity?: string;
+  reviewerNotes?: string;
+  correctionHistory?: CorrectionHistoryEntry[];
 }
 
 export interface EnquiryWritePayload {
@@ -101,7 +113,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   whatsappNumber: '+234 800 123 4567',
   whatsappDefaultMessage: 'Hello Edutech Consult, I would like admission guidance.',
   officeHours: 'Mon–Sat, 8:30am – 6:00pm WAT',
-  officeLocations: 'Victoria Island, Lagos · Wuse II, Abuja',
+  officeLocations: 'Online Student Advisory Desk (Nigeria)',
   featuredArticleIds: [],
   newsletterHeadline: 'Receive Nigerian admission & scholarship alerts',
   adsensePublisherId: '',
@@ -237,7 +249,60 @@ function docToArticle(id: string, data: Record<string, unknown>): Article {
         ? (data.verificationStatus as ExamVerificationStatus)
         : undefined,
     expired: Boolean(data.expired),
+    editorialStatus:
+      typeof data.editorialStatus === 'string' &&
+      (EDITORIAL_VERIFICATION_STATUSES as readonly string[]).includes(data.editorialStatus)
+        ? (data.editorialStatus as EditorialVerificationStatus)
+        : undefined,
+    originalSourceName:
+      typeof data.originalSourceName === 'string' && data.originalSourceName
+        ? data.originalSourceName
+        : undefined,
+    lastVerifiedDate:
+      typeof data.lastVerifiedDate === 'string' && data.lastVerifiedDate
+        ? data.lastVerifiedDate
+        : undefined,
+    nextReviewDate:
+      typeof data.nextReviewDate === 'string' && data.nextReviewDate
+        ? data.nextReviewDate
+        : undefined,
+    reviewerIdentity:
+      typeof data.reviewerIdentity === 'string' && data.reviewerIdentity
+        ? data.reviewerIdentity
+        : undefined,
+    reviewerNotes:
+      typeof data.reviewerNotes === 'string' && data.reviewerNotes
+        ? data.reviewerNotes
+        : undefined,
+    correctionHistory: Array.isArray(data.correctionHistory)
+      ? data.correctionHistory
+          .filter(
+            (entry): entry is CorrectionHistoryEntry =>
+              Boolean(entry) &&
+              typeof entry === 'object' &&
+              typeof (entry as CorrectionHistoryEntry).date === 'string' &&
+              typeof (entry as CorrectionHistoryEntry).note === 'string'
+          )
+          .slice(-20)
+      : [],
   };
+}
+
+function sanitizeCorrectionHistory(entries?: CorrectionHistoryEntry[]): CorrectionHistoryEntry[] {
+  if (!Array.isArray(entries)) return [];
+  return entries
+    .filter((entry) => entry && typeof entry.note === 'string' && entry.note.trim().length > 0)
+    .slice(-20)
+    .map((entry) => {
+      const clean: CorrectionHistoryEntry = {
+        date: (entry.date || new Date().toISOString().slice(0, 10)).slice(0, 32),
+        reviewer: (entry.reviewer || 'Editorial Desk').trim().slice(0, 120),
+        note: entry.note.trim().slice(0, 500),
+      };
+      if (entry.previousStatus) clean.previousStatus = entry.previousStatus.slice(0, 40);
+      if (entry.nextStatus) clean.nextStatus = entry.nextStatus.slice(0, 40);
+      return clean;
+    });
 }
 
 function buildArticleDocumentData(payload: ArticleWritePayload, authorUid: string, isCreate: boolean) {
@@ -245,6 +310,12 @@ function buildArticleDocumentData(payload: ArticleWritePayload, authorUid: strin
     .map((t) => t.trim().slice(0, 60))
     .filter(Boolean)
     .slice(0, 10);
+
+  const validEditorialStatus: EditorialVerificationStatus | '' =
+    payload.editorialStatus &&
+    (EDITORIAL_VERIFICATION_STATUSES as readonly string[]).includes(payload.editorialStatus)
+      ? payload.editorialStatus
+      : '';
 
   const base: Record<string, unknown> = {
     slug: sanitizeSlug(payload.slug || payload.title),
@@ -272,6 +343,13 @@ function buildArticleDocumentData(payload: ArticleWritePayload, authorUid: strin
     announcementType: payload.announcementType || '',
     verificationStatus: payload.verificationStatus || '',
     expired: Boolean(payload.expired),
+    editorialStatus: validEditorialStatus || (payload.status === 'Published' ? 'Published' : 'Unverified'),
+    originalSourceName: (payload.originalSourceName || '').trim().slice(0, 180),
+    lastVerifiedDate: (payload.lastVerifiedDate || '').trim().slice(0, 32),
+    nextReviewDate: (payload.nextReviewDate || '').trim().slice(0, 32),
+    reviewerIdentity: (payload.reviewerIdentity || '').trim().slice(0, 120),
+    reviewerNotes: (payload.reviewerNotes || '').trim().slice(0, 3000),
+    correctionHistory: sanitizeCorrectionHistory(payload.correctionHistory),
     updatedAt: serverTimestamp(),
   };
 
@@ -858,6 +936,94 @@ export async function seedArticlesFromEditorialList(articles: Article[], authorU
     }
   }
   return created;
+}
+
+export interface DraftPackImportInput {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  category: ArticleCategory;
+  author: string;
+  authorRole?: string;
+  publishedAt: string;
+  seoTitle?: string;
+  metaDescription?: string;
+  tags?: string[];
+  readTimeMinutes: number;
+  institution?: string;
+  deadline?: string;
+  bodyContent: string;
+  officialUrl?: string;
+  officialLabel?: string;
+  examBoard?: ExamBoardOption | '';
+  announcementType?: ExamAnnouncementType | '';
+  verificationStatus?: ExamVerificationStatus | '';
+}
+
+export async function importDraftArticlesPack(
+  items: DraftPackImportInput[],
+  authorUid: string
+): Promise<{ created: number; skipped: number }> {
+  let created = 0;
+  let skipped = 0;
+
+  for (const item of items) {
+    const docId = item.id.replace(/[^a-zA-Z0-9_-]/g, '');
+    const path = `articles/${docId}`;
+    try {
+      const existingSnap = await getDoc(doc(db, 'articles', docId));
+      if (existingSnap.exists()) {
+        skipped += 1;
+        continue;
+      }
+
+      const uniqueSlug = await ensureUniqueSlug(item.slug || item.title);
+      await setDoc(
+        doc(db, 'articles', docId),
+        buildArticleDocumentData(
+          {
+            title: item.title,
+            slug: uniqueSlug,
+            excerpt: item.excerpt,
+            category: item.category,
+            author: item.author,
+            authorRole: item.authorRole,
+            publishedAt: item.publishedAt,
+            seoTitle: item.seoTitle,
+            metaDescription: item.metaDescription,
+            tags: item.tags,
+            readTimeMinutes: item.readTimeMinutes,
+            status: 'Draft',
+            featured: false,
+            imageUrl: '',
+            imageAlt: '',
+            imageCaption: '',
+            institution: item.institution || '',
+            deadline: item.deadline || '',
+            bodyContent: item.bodyContent,
+            officialUrl: item.officialUrl || '',
+            officialLabel: item.officialLabel || '',
+            examBoard: item.examBoard || '',
+            announcementType: item.announcementType || '',
+            verificationStatus: 'Unverified Report',
+            expired: false,
+            editorialStatus: 'Unverified',
+            originalSourceName: item.officialLabel || 'Content Pack 2027 (Requires Manual Verification)',
+            reviewerNotes:
+              'Imported as unverified draft from the 2027 Nigerian Education Content Pack. Confirm all dates, fees, titles, and cut-off marks against official .gov.ng / .edu.ng portals before publishing.',
+          },
+          authorUid,
+          true
+        )
+      );
+      created += 1;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
+  return { created, skipped };
 }
 
 /* ---------- Newsletter Subscribers (SHA-256 Deduplicated Doc IDs) ---------- */
@@ -2097,5 +2263,85 @@ export async function deleteAdmissionUpdate(id: string): Promise<void> {
     await deleteDoc(doc(db, 'admission_updates', id));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+/* ---------- Immutable Editorial Verification Audit Logs (Admin-Only) ---------- */
+export interface EditorialAuditLogInput {
+  articleId: string;
+  articleTitle: string;
+  articleSlug?: string;
+  action: EditorialAuditAction;
+  actorEmail: string;
+  actorUid: string;
+  previousStatus?: string;
+  nextStatus?: string;
+  previousPublicationStatus?: string;
+  nextPublicationStatus?: string;
+  note?: string;
+}
+
+export async function logEditorialAuditEvent(input: EditorialAuditLogInput): Promise<void> {
+  const id = makeDocId('audit');
+  const path = `editorial_audit_logs/${id}`;
+  try {
+    const payload: Record<string, unknown> = {
+      articleId: input.articleId.slice(0, 128),
+      articleTitle: input.articleTitle.trim().slice(0, 180) || 'Untitled Article',
+      action: input.action,
+      actorEmail: input.actorEmail.trim().slice(0, 160),
+      actorUid: input.actorUid.slice(0, 128),
+      createdAt: serverTimestamp(),
+    };
+    if (input.articleSlug) payload.articleSlug = input.articleSlug.slice(0, 160);
+    if (input.previousStatus) payload.previousStatus = input.previousStatus.slice(0, 40);
+    if (input.nextStatus) payload.nextStatus = input.nextStatus.slice(0, 40);
+    if (input.previousPublicationStatus) {
+      payload.previousPublicationStatus = input.previousPublicationStatus.slice(0, 40);
+    }
+    if (input.nextPublicationStatus) {
+      payload.nextPublicationStatus = input.nextPublicationStatus.slice(0, 40);
+    }
+    if (input.note && input.note.trim()) payload.note = input.note.trim().slice(0, 600);
+    await setDoc(doc(db, 'editorial_audit_logs', id), payload);
+  } catch (err) {
+    // Log silently on audit failure only when not breaking primary UI error paths
+    console.warn('Editorial audit log write warning:', path, err instanceof Error ? err.message : String(err));
+  }
+}
+
+export async function listEditorialAuditLogs(): Promise<EditorialAuditLog[]> {
+  const path = 'editorial_audit_logs';
+  try {
+    const q = query(collection(db, path), limit(200));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        const createdAtIso =
+          data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : undefined;
+        return {
+          id: d.id,
+          articleId: String(data.articleId || ''),
+          articleTitle: String(data.articleTitle || 'Untitled Article'),
+          articleSlug: typeof data.articleSlug === 'string' ? data.articleSlug : undefined,
+          action: (data.action as EditorialAuditAction) || 'updated',
+          actorEmail: String(data.actorEmail || ''),
+          actorUid: String(data.actorUid || ''),
+          previousStatus: typeof data.previousStatus === 'string' ? data.previousStatus : undefined,
+          nextStatus: typeof data.nextStatus === 'string' ? data.nextStatus : undefined,
+          previousPublicationStatus:
+            typeof data.previousPublicationStatus === 'string'
+              ? data.previousPublicationStatus
+              : undefined,
+          nextPublicationStatus:
+            typeof data.nextPublicationStatus === 'string' ? data.nextPublicationStatus : undefined,
+          note: typeof data.note === 'string' ? data.note : undefined,
+          createdAtIso,
+        };
+      })
+      .sort((a, b) => (b.createdAtIso || '').localeCompare(a.createdAtIso || ''));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
   }
 }

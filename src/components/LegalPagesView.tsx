@@ -49,11 +49,11 @@ function LegalShell({
       </div>
 
       <div className="mx-auto grid max-w-5xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-16">
-        <article className="editorial-prose max-w-none space-y-8 text-sm leading-relaxed text-slate-700 sm:text-[15px] lg:col-span-8">
+        <article className="editorial-prose min-w-0 max-w-none space-y-8 text-sm leading-relaxed text-slate-700 sm:text-[15px] lg:col-span-8">
           {children}
         </article>
 
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
           <div className="border border-slate-200 bg-slate-50 p-5">
             <h2 className="font-serif text-lg font-bold text-navy-900">Trust &amp; Legal Pages</h2>
             <ul className="mt-3 divide-y divide-slate-200 text-sm">

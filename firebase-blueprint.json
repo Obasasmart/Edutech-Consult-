@@ -56,6 +56,8 @@
             "NECO Updates",
             "JAMB Updates",
             "GCE Updates",
+            "NABTEB Updates",
+            "Other Examinations",
             "Universities",
             "Polytechnics",
             "Colleges of Education",
@@ -134,6 +136,67 @@
         "officialLabel": {
           "type": "string",
           "maxLength": 120
+        },
+        "examBoard": {
+          "type": "string",
+          "enum": ["", "WAEC", "NECO", "WAEC GCE", "NECO GCE", "JAMB UTME", "NABTEB", "Other"]
+        },
+        "announcementType": {
+          "type": "string",
+          "enum": [
+            "",
+            "Result Release",
+            "Registration Notice",
+            "Timetable Update",
+            "Postponement",
+            "Official Notice",
+            "Result-Checking Guide",
+            "General Update"
+          ]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["", "Confirmed", "Unverified Report"]
+        },
+        "expired": {
+          "type": "boolean"
+        },
+        "editorialStatus": {
+          "type": "string",
+          "enum": [
+            "",
+            "Unverified",
+            "Under Review",
+            "Verified",
+            "Approved for Publication",
+            "Published",
+            "Needs Correction",
+            "Expired or Outdated"
+          ]
+        },
+        "originalSourceName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "lastVerifiedDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "nextReviewDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "reviewerIdentity": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reviewerNotes": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "correctionHistory": {
+          "type": "array",
+          "description": "Up to 20 chronological editorial review/correction entries."
         },
         "createdAt": {
           "type": "string",
@@ -961,7 +1024,45 @@
     },
     "/articles/{articleId}": {
       "schema": { "$ref": "#/entities/Article" },
-      "description": "Articles and content records across all 10 Edutech Consult categories."
+      "description": "Articles and content records across all 12 Edutech Consult categories."
+    },
+    "/editorial_audit_logs/{logId}": {
+      "schema": {
+        "title": "EditorialAuditLog",
+        "description": "Immutable editorial verification, correction, and publication audit trail (admin-only create/read, no update/delete).",
+        "type": "object",
+        "properties": {
+          "articleId": { "type": "string", "maxLength": 128 },
+          "articleTitle": { "type": "string", "maxLength": 180 },
+          "articleSlug": { "type": "string", "maxLength": 160 },
+          "action": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated",
+              "status_changed",
+              "verified",
+              "approved",
+              "published",
+              "unpublished",
+              "correction_logged",
+              "expired_marked",
+              "draft_pack_imported",
+              "deleted"
+            ]
+          },
+          "actorEmail": { "type": "string", "maxLength": 160 },
+          "actorUid": { "type": "string", "maxLength": 128 },
+          "previousStatus": { "type": "string", "maxLength": 40 },
+          "nextStatus": { "type": "string", "maxLength": 40 },
+          "previousPublicationStatus": { "type": "string", "maxLength": 40 },
+          "nextPublicationStatus": { "type": "string", "maxLength": 40 },
+          "note": { "type": "string", "maxLength": 600 },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["articleId", "articleTitle", "action", "actorEmail", "actorUid", "createdAt"]
+      },
+      "description": "Immutable editorial audit logs; strictly admin-only read/create, no update or delete."
     },
     "/enquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/Enquiry" },

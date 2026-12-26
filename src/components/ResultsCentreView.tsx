@@ -186,9 +186,9 @@ export function ResultsCentreView({ examGuides, articles, onNavigate }: ResultsC
             return (
               <article
                 key={exam.slug}
-                className="flex flex-col justify-between border border-slate-200 bg-white p-5 transition-colors hover:border-navy-900"
+                className="flex min-w-0 flex-col justify-between border border-slate-200 bg-white p-5 transition-colors hover:border-navy-900"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wider text-gold-700">
                       {exam.board}
@@ -311,7 +311,7 @@ export function ResultsCentreView({ examGuides, articles, onNavigate }: ResultsC
         {/* Filters */}
         <div className="mt-6 space-y-4 border border-slate-200 bg-slate-50 p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-            <div className="relative md:col-span-5">
+            <div className="relative min-w-0 md:col-span-5">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                 aria-hidden="true"
@@ -322,16 +322,16 @@ export function ResultsCentreView({ examGuides, articles, onNavigate }: ResultsC
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search WAEC, NECO, JAMB, timetable, registration..."
                 aria-label="Search examination updates"
-                className="h-11 w-full border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-navy-900 focus:outline-none"
+                className="h-11 w-full min-w-0 border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-navy-900 focus:outline-none"
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="min-w-0 md:col-span-3">
               <select
                 aria-label="Filter by examination board"
                 value={boardFilter}
                 onChange={(e) => setBoardFilter(e.target.value as 'All' | ExamBoardOption)}
-                className="h-11 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                className="h-11 w-full max-w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
               >
                 <option value="All">All Examinations</option>
                 {EXAM_BOARD_OPTIONS.map((b) => (
@@ -342,12 +342,12 @@ export function ResultsCentreView({ examGuides, articles, onNavigate }: ResultsC
               </select>
             </div>
 
-            <div className="md:col-span-4">
+            <div className="min-w-0 md:col-span-4">
               <select
                 aria-label="Filter by announcement type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as 'All' | ExamAnnouncementType)}
-                className="h-11 w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
+                className="h-11 w-full max-w-full border border-slate-300 bg-white px-3 text-sm focus:border-navy-900 focus:outline-none"
               >
                 <option value="All">All Announcement Types</option>
                 {EXAM_ANNOUNCEMENT_TYPES.map((t) => (
@@ -395,11 +395,11 @@ export function ResultsCentreView({ examGuides, articles, onNavigate }: ResultsC
             return (
               <article
                 key={article.id}
-                className={`flex flex-col justify-between border bg-white p-5 ${
+                className={`flex min-w-0 flex-col justify-between border bg-white p-5 ${
                   expired ? 'border-slate-200 opacity-85' : 'border-slate-200 hover:border-navy-900'
                 }`}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
                     <span className="text-gold-700">{article.examBoard || article.category}</span>
                     {article.announcementType && (
@@ -522,18 +522,18 @@ export function ResultsCentreView({ examGuides, articles, onNavigate }: ResultsC
                   ? 'jamb-utme'
                   : guide.body.toLowerCase();
               return (
-                <article key={guide.id} className="border border-slate-200 bg-white p-6">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                <article key={guide.id} className="min-w-0 border border-slate-200 bg-white p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold uppercase tracking-wider text-gold-700">
                       {guide.body}
                     </span>
                     <span className="text-slate-500">{guide.updatedLabel}</span>
                   </div>
-                  <h3 className="mt-2 font-serif text-xl font-bold text-navy-900">{guide.title}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{guide.summary}</p>
+                  <h3 className="mt-2 break-words font-serif text-xl font-bold text-navy-900">{guide.title}</h3>
+                  <p className="mt-2 break-words text-sm text-slate-600">{guide.summary}</p>
                   <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-slate-700">
                     {guide.steps.map((step, i) => (
-                      <li key={i}>{step}</li>
+                      <li key={i} className="break-words">{step}</li>
                     ))}
                   </ol>
                   <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 text-xs">
@@ -549,10 +549,10 @@ export function ResultsCentreView({ examGuides, articles, onNavigate }: ResultsC
                         href={guide.officialUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-navy-900"
+                        className="inline-flex max-w-full items-start gap-1 break-all font-medium text-slate-700 hover:text-navy-900"
                       >
-                        {guide.officialLabel || guide.officialUrl}
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <span className="min-w-0 break-all">{guide.officialLabel || guide.officialUrl}</span>
+                        <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
                       </a>
                     )}
                   </div>

@@ -145,7 +145,73 @@ export interface Article {
   announcementType?: ExamAnnouncementType;
   verificationStatus?: ExamVerificationStatus;
   expired?: boolean;
+  editorialStatus?: EditorialVerificationStatus;
+  originalSourceName?: string;
+  lastVerifiedDate?: string; // ISO date YYYY-MM-DD
+  nextReviewDate?: string; // ISO date YYYY-MM-DD
+  reviewerIdentity?: string;
+  reviewerNotes?: string;
+  correctionHistory?: CorrectionHistoryEntry[];
 }
+
+export const EDITORIAL_VERIFICATION_STATUSES = [
+  'Unverified',
+  'Under Review',
+  'Verified',
+  'Approved for Publication',
+  'Published',
+  'Needs Correction',
+  'Expired or Outdated',
+] as const;
+
+export type EditorialVerificationStatus = (typeof EDITORIAL_VERIFICATION_STATUSES)[number];
+
+export interface CorrectionHistoryEntry {
+  date: string; // ISO date or timestamp string
+  reviewer: string;
+  note: string;
+  previousStatus?: string;
+  nextStatus?: string;
+}
+
+export type EditorialAuditAction =
+  | 'created'
+  | 'updated'
+  | 'status_changed'
+  | 'verified'
+  | 'approved'
+  | 'published'
+  | 'unpublished'
+  | 'correction_logged'
+  | 'expired_marked'
+  | 'draft_pack_imported'
+  | 'deleted';
+
+export interface EditorialAuditLog {
+  id: string;
+  articleId: string;
+  articleTitle: string;
+  articleSlug?: string;
+  action: EditorialAuditAction;
+  actorEmail: string;
+  actorUid: string;
+  previousStatus?: string;
+  nextStatus?: string;
+  previousPublicationStatus?: string;
+  nextPublicationStatus?: string;
+  note?: string;
+  createdAtIso?: string;
+}
+
+export const OFFICIAL_NIGERIAN_SOURCES = [
+  { label: 'JAMB Official Portal', url: 'https://www.jamb.gov.ng/' },
+  { label: 'JAMB IBASS Portal', url: 'https://ibass.jamb.gov.ng/' },
+  { label: 'JAMB e-Facility', url: 'https://efacility.jamb.gov.ng/' },
+  { label: 'WAEC Nigeria', url: 'https://www.waecnigeria.org/' },
+  { label: 'NECO Official Portal', url: 'https://neco.gov.ng/' },
+  { label: 'Federal Ministry of Education', url: 'https://education.gov.ng/' },
+  { label: 'NABTEB Official Portal', url: 'https://nabteb.gov.ng/' },
+] as const;
 
 export const EXAM_BOARD_OPTIONS = [
   'WAEC',

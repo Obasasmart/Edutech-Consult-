@@ -23,7 +23,7 @@ export function MediaFrame({
   const [failed, setFailed] = useState(false);
 
   return (
-    <figure className={`m-0 ${className}`}>
+    <figure className={`m-0 flex flex-col ${className}`}>
       <div className={`relative w-full overflow-hidden bg-navy-50 ${aspectClass}`}>
         {src && !failed ? (
           <img
